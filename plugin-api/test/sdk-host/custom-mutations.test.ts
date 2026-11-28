@@ -9,7 +9,7 @@ import {
 } from '@mconf/bbb-mobile-plugin-api';
 import { createPluginGraphqlState } from '../../../src/plugins/graphql-state';
 import { createCustomSubscriptions } from '../../../src/plugins/custom-subscriptions';
-import { MAX_MUTATION_VARIABLES_BYTES } from '../../../src/plugins/custom-mutations';
+import { MAX_OPERATION_BYTES, operationBytes } from '../../../src/plugins/message-size';
 import { createPluginRegistry } from '../../../src/plugins/registry';
 import type { HostLog, HostLogLevel, HostLogRecord } from '../../../src/plugins/log';
 import { createFakeTransport } from './fake-transport';
@@ -168,23 +168,33 @@ describe('plugin host: custom mutations', () => {
   it('fails a call whose variables are too large at once, without sending it', async () => {
     const { fake, records, a } = setup();
     const view = use(a);
-    await send(view.result.current[0], 'x'.repeat(MAX_MUTATION_VARIABLES_BYTES));
+    await send(view.result.current[0], 'x'.repeat(MAX_OPERATION_BYTES));
     expect(fake.sent).toEqual([]);
     expect(view.result.current[1].loading).toBe(false);
     expect(view.result.current[1].error).toBeInstanceOf(Error);
     expect(records('plugin_host_mutation_failed')).toHaveLength(1);
   });
 
-  it('measures the variables in UTF-8 bytes, as the app link does, and sends up to the limit', async () => {
+  it('measures the mutation and its variables in UTF-8 bytes, and sends up to the limit', async () => {
     const { fake, a } = setup();
     const view = use(a);
-    const overhead = JSON.stringify({ raiseHand: '' }).length;
-    const room = MAX_MUTATION_VARIABLES_BYTES - overhead;
+    const overhead = operationBytes(MUTATION, { raiseHand: '' });
+    const room = MAX_OPERATION_BYTES - overhead;
+    const twoByte = 'é'.repeat(Math.floor(room / 2)) + 'x'.repeat(room % 2);
     await send(view.result.current[0], 'x'.repeat(room));
-    await send(view.result.current[0], 'é'.repeat(room / 2));
+    await send(view.result.current[0], twoByte);
     expect(fake.sent).toHaveLength(2);
-    await send(view.result.current[0], `${'é'.repeat(room / 2)}x`);
+    await send(view.result.current[0], `${twoByte}x`);
     expect(fake.sent).toHaveLength(2);
+    expect(view.result.current[1].error).toBeInstanceOf(Error);
+  });
+
+  it("uses the transport's own size of the message when it has one", async () => {
+    const { fake, a } = setup();
+    fake.transport.mutationBytes = () => MAX_OPERATION_BYTES + 1;
+    const view = use(a);
+    await send(view.result.current[0]);
+    expect(fake.sent).toEqual([]);
     expect(view.result.current[1].error).toBeInstanceOf(Error);
   });
 
