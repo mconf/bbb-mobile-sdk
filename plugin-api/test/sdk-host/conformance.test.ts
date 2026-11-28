@@ -3,6 +3,7 @@ import { createPluginRegistry } from '../../../src/plugins/registry';
 import { createPluginGraphqlState } from '../../../src/plugins/graphql-state';
 import { createCustomSubscriptions } from '../../../src/plugins/custom-subscriptions';
 import { DATA_CHANNEL_READS, DATA_CHANNEL_WRITES } from '../../../src/plugins/data-channels';
+import { USERS_BASIC_INFO_QUERY } from '../../../src/plugins/users-basic-info';
 import type { HostLog, HostLogLevel } from '../../../src/plugins/log';
 import { createFakeTransport } from './fake-transport';
 import {
@@ -86,8 +87,13 @@ describeHostConformance('SDK host', (): HostHarness => {
       return [];
     }),
     debugLogCount: () => count('debug'),
+    // The rows as the server sends them.
+    setMeetingUsers: (users) => fake.push(USERS_BASIC_INFO_QUERY, undefined, {
+      loading: false,
+      data: { user: users.map((user) => ({ ...user, __typename: 'user' })) },
+    }),
   };
-}, ['identity', 'logger', 'custom subscription', 'custom mutation', 'data channel']);
+}, ['identity', 'users', 'logger', 'custom subscription', 'custom mutation', 'data channel']);
 
 describeLoaderConformance('SDK host', (): LoaderHarness => {
   const { log, count } = recorder();

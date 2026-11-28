@@ -7,6 +7,7 @@ import {
   type DataChannelMode,
   type DialogAction,
   type GraphqlResult,
+  type HostUserBasicInfo,
   type MobilePluginDefinition,
   type MobilePluginHost,
 } from '../../src/index.js';
@@ -63,6 +64,11 @@ export interface HostHarness {
   channelWrites?(): readonly ChannelWrite[];
   /** How many debug records the plugin's host has logged. */
   debugLogCount?(): number;
+  /**
+   * Sets the meeting's users, as the server sends them for the host's query. A case calls
+   * it after the hook that reads them has mounted.
+   */
+  setMeetingUsers?(users: readonly HostUserBasicInfo[]): void;
 }
 
 /** A data-channel write the host sent to the server. */
@@ -135,7 +141,19 @@ export function describeHostConformance(
     });
 
     group('users', () => {
-      it.todo('lists every user in the meeting, bots included, with bot set on each bot');
+      testCase('lists every user in the meeting, bots included, with bot set on each bot', () => {
+        const harness = createHarness();
+        const setMeetingUsers = member(harness, 'setMeetingUsers');
+        const { result } = renderHook(() => harness.host.useUsersBasicInfo());
+        const users: HostUserBasicInfo[] = [
+          { userId: 'w_person', extId: 'person', name: 'Person', isModerator: true, bot: false },
+          { userId: 'w_bot', extId: 'bot', name: 'Bot', isModerator: false, bot: true },
+        ];
+        act(() => setMeetingUsers(users));
+        expect(result.current.loading).toBe(false);
+        expect(result.current.data?.user).toHaveLength(2);
+        expect(result.current.data?.user).toEqual(expect.arrayContaining(users));
+      });
     });
 
     group('locale', () => {

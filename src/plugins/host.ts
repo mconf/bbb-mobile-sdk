@@ -1,11 +1,14 @@
 import type {
   Capabilities,
+  GraphqlResult,
+  HostCurrentUser,
   MobilePluginDefinition,
   MobilePluginHost,
   PluginLogger,
 } from '@mconf/bbb-mobile-plugin-api';
 import { createCustomMutations } from './custom-mutations';
 import { createDataChannels } from './data-channels';
+import { createUseUsersBasicInfo } from './users-basic-info';
 import type { CustomSubscriptions } from './custom-subscriptions';
 import type { PluginGraphqlState } from './graphql-state';
 import type { HostLog, HostLogLevel } from './log';
@@ -33,6 +36,7 @@ const notAvailable = (member: string) => (): never => {
 // The App's pieces a plugin host reads; the app creates them with the instance.
 export interface PluginHostServices {
   useCapabilities?: () => Capabilities;
+  useCurrentUser?: () => GraphqlResult<HostCurrentUser>;
   graphql?: { state: PluginGraphqlState; subscriptions: CustomSubscriptions };
 }
 
@@ -41,13 +45,15 @@ export interface PluginHostServices {
 export function createPluginHost(
   definition: MobilePluginDefinition,
   log: HostLog,
-  { useCapabilities, graphql }: PluginHostServices = {},
+  { useCapabilities, useCurrentUser, graphql }: PluginHostServices = {},
 ): MobilePluginHost {
   return {
     hostApiVersion: HOST_API_VERSION,
     pluginName: definition.name,
-    useCurrentUser: notAvailable('useCurrentUser'),
-    useUsersBasicInfo: notAvailable('useUsersBasicInfo'),
+    useCurrentUser: useCurrentUser ?? notAvailable('useCurrentUser'),
+    useUsersBasicInfo: graphql
+      ? createUseUsersBasicInfo(graphql.subscriptions.hookFor(definition.name))
+      : notAvailable('useUsersBasicInfo'),
     useCustomSubscription: graphql
       ? graphql.subscriptions.hookFor(definition.name)
       : notAvailable('useCustomSubscription'),

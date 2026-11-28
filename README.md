@@ -108,6 +108,18 @@ A plugin's `useCapabilities()` reports:
 - `inBreakout`: the user has gone into a breakout room, where the main room's media is off.
 - `placements`: empty. The SDK draws no plugin placement yet.
 
+A part reads the current user with `useCurrentUser`, and the meeting's users with
+`useUsersBasicInfo`.
+
+- `useCurrentUser` gives the contract's fields from the app's own current-user subscription. It
+  stops loading at the first result and never loads again. With no usable row it gives
+  `{ loading: false }`, with the error if the read failed. Its `data` stays the same object while
+  the fields are equal.
+- `useUsersBasicInfo` lists every user the server shows this user, bots included with
+  `bot: true`, ordered by name. Its hooks share one subscription, across plugins, and a failed
+  read keeps the last list with the error, as a custom subscription does. While the user list
+  is locked, a locked viewer's list holds only the moderators, without the viewer.
+
 A part reads and writes the meeting with `useCustomSubscription` and `useCustomMutation`, over
 the App's GraphQL connection. Plugin operations skip Apollo's cache, and the SDK's records of
 them hold no variables.

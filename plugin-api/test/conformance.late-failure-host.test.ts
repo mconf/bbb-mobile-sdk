@@ -10,6 +10,7 @@ import { createMockHost } from '../src/testing/index.js';
 import { CONFORMANCE_GROUPS, describeHostConformance, type HostHarness } from './conformance/suite.js';
 import { MOCK_SKIPS } from './conformance/mock-skips.js';
 import { mockChannelMembers } from './conformance/mock-channel-members.js';
+import { mockReadMembers } from './conformance/mock-read-members.js';
 import { triggerOf } from './ready.js';
 
 const NAME = 'host that reports a failure after the send';
@@ -94,6 +95,7 @@ const createLateFailureHarness = (): HostHarness => {
     subscriptionCount: (query) => controller.subscriptions.filter((entry) => entry.query === query).length,
     otherPluginHost: () => createLateFailureHarness().host,
     ...mockChannelMembers(controller),
+    ...mockReadMembers(controller),
   };
 };
 
