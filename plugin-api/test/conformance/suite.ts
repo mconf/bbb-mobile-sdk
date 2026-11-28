@@ -69,6 +69,15 @@ export interface HostHarness {
    * it after the hook that reads them has mounted.
    */
   setMeetingUsers?(users: readonly HostUserBasicInfo[]): void;
+  /** Sets the app language in the app's own form, which may not be a BCP 47 tag. */
+  setAppLanguage?(language: string): void;
+  /**
+   * Sets the plugin's settings in the client settings the app loaded at join. A case calls
+   * it before the hook that reads them renders.
+   */
+  setJoinSettings?(settings: unknown): void;
+  /** How many subscriptions the host has started, for any query. */
+  subscriptionTotal?(): number;
 }
 
 /** A data-channel write the host sent to the server. */
@@ -166,11 +175,27 @@ export function describeHostConformance(
         expect(result.current).toBe('es');
       });
 
-      it.todo('turns an app language written with an underscore (pt_BR) into a BCP 47 tag (pt-BR)');
+      testCase('turns an app language written with an underscore (pt_BR) into a BCP 47 tag (pt-BR)', () => {
+        const harness = createHarness();
+        const setAppLanguage = member(harness, 'setAppLanguage');
+        const { result } = renderHook(() => harness.host.useLocale());
+        act(() => setAppLanguage('pt_BR'));
+        expect(result.current).toBe('pt-BR');
+      });
     });
 
     group('settings', () => {
-      it.todo('serves the plugin settings from the copy loaded at join, with no new subscription');
+      testCase('serves the plugin settings from the copy loaded at join, with no new subscription', () => {
+        const harness = createHarness();
+        const setJoinSettings = member(harness, 'setJoinSettings');
+        const subscriptionTotal = member(harness, 'subscriptionTotal');
+        const settings = { greeting: 'hello', mobile: { enabled: true } };
+        setJoinSettings(settings);
+        const before = subscriptionTotal();
+        const { result } = renderHook(() => harness.host.usePluginSettings());
+        expect(result.current).toEqual({ loading: false, data: settings });
+        expect(subscriptionTotal()).toBe(before);
+      });
     });
 
     group('custom subscription', () => {

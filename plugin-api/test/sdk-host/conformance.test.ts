@@ -4,6 +4,7 @@ import { createPluginGraphqlState } from '../../../src/plugins/graphql-state';
 import { createCustomSubscriptions } from '../../../src/plugins/custom-subscriptions';
 import { DATA_CHANNEL_READS, DATA_CHANNEL_WRITES } from '../../../src/plugins/data-channels';
 import { USERS_BASIC_INFO_QUERY } from '../../../src/plugins/users-basic-info';
+import { createPluginLocaleState } from '../../../src/plugins/locale';
 import type { HostLog, HostLogLevel } from '../../../src/plugins/log';
 import { createFakeTransport } from './fake-transport';
 import {
@@ -34,6 +35,8 @@ describeHostConformance('SDK host', (): HostHarness => {
   const state = createPluginGraphqlState();
   state.setTransport(fake.transport);
   state.setConnected(true);
+  const locale = createPluginLocaleState('en');
+  let clientSettings: unknown = { public: { plugins: [] } };
   const hosts = new Map<string, MobilePluginHost>();
   const plugin = (name: string) => definePlugin({
     name,
@@ -44,13 +47,15 @@ describeHostConformance('SDK host', (): HostHarness => {
     isBreakout: false,
     log,
     graphql: { state, subscriptions: createCustomSubscriptions(state, log) },
+    useLocale: locale.useLocale,
+    getClientSettings: () => clientSettings,
   });
   const host = hosts.get('ConformancePlugin');
   const other = hosts.get('OtherPlugin');
   if (!host || !other) throw new Error('the SDK host did not create the plugins');
   return {
     host,
-    setLocale: unsupported('setLocale'),
+    setLocale: (value) => locale.set(value),
     failMutation: (mutation, error) => fake.failMutation(mutation, error),
     errorLogCount: () => count('error'),
     dialogIds: unsupported('dialogIds'),
@@ -92,8 +97,15 @@ describeHostConformance('SDK host', (): HostHarness => {
       loading: false,
       data: { user: users.map((user) => ({ ...user, __typename: 'user' })) },
     }),
+    setAppLanguage: (language) => locale.set(language),
+    setJoinSettings: (settings) => {
+      clientSettings = {
+        public: { plugins: [{ name: 'OtherPlugin', settings: {} }, { name: 'ConformancePlugin', settings }] },
+      };
+    },
+    subscriptionTotal: () => fake.subscribed.length,
   };
-}, ['identity', 'users', 'logger', 'custom subscription', 'custom mutation', 'data channel']);
+}, ['identity', 'users', 'locale', 'settings', 'logger', 'custom subscription', 'custom mutation', 'data channel']);
 
 describeLoaderConformance('SDK host', (): LoaderHarness => {
   const { log, count } = recorder();

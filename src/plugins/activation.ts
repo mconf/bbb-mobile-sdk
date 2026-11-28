@@ -26,7 +26,7 @@ const listRows = (read: PluginListRead): ListRow[] | null => {
 
 // The server passes a plugin's settings through as given, so nothing here
 // assumes their shape.
-const pluginSettings = (clientSettings: unknown, name: string): unknown => {
+export const pluginSettings = (clientSettings: unknown, name: string): unknown => {
   if (!isObject(clientSettings) || !isObject(clientSettings.public)) return undefined;
   const { plugins } = clientSettings.public;
   if (!Array.isArray(plugins)) return undefined;

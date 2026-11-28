@@ -208,10 +208,12 @@ with the meeting (`src/plugins/use-plugin-capabilities.js`). `DrawerNavigator` a
 the active plugins' `Headless` parts while the user is logged in
 (`src/plugins/headless-parts.ts`). Their `useCurrentUser` reads `pluginCurrentUser`, which
 `DrawerNavigator` feeds from the app's own current-user subscription
-(`src/plugins/use-plugin-current-user.js`). Their `useUsersBasicInfo`, custom subscriptions,
-mutations and data channels use `pluginGraphql`: `DrawerNavigator` gives it the Apollo client
-(`src/plugins/use-plugin-graphql.js`), and `use-join-meeting.js` reports when the socket
-opens and closes. React reads the instance through
+(`src/plugins/use-plugin-current-user.js`). Their `useLocale` reads `pluginLocale`, which
+`DrawerNavigator` feeds from i18next (`src/plugins/use-plugin-locale.js`). Their
+`usePluginSettings` reads the client settings through `getMeetingSettings`. Their
+`useUsersBasicInfo`, custom subscriptions, mutations and data channels use `pluginGraphql`:
+`DrawerNavigator` gives it the Apollo client (`src/plugins/use-plugin-graphql.js`), and
+`use-join-meeting.js` reports when the socket opens and closes. React reads the instance through
 `useAppInstance()` / `useLiveKitRoom()` /
 `useMediaManagers()`; managers/bridges receive it by constructor; Redux
 listener effects reach it as `listenerApi.extra`. **Never create a module-level
