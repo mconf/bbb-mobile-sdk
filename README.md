@@ -125,6 +125,29 @@ them hold no variables.
   trigger after the plugin's last hook with that mutation unmounted is dropped and logged at
   debug level (`plugin_host_mutation_dropped`).
 
+A part reads and writes its own data channels with `useDataChannel`, as the contract describes.
+The channels must be declared in the plugin's web manifest, which the meeting loads.
+
+- A channel's hooks share two subscriptions: one for the entries sent to every user, one for
+  those sent to this user by id or role. Nothing is read until a hook mounts. A hook that
+  unmounts and mounts again at once, as after a key change, keeps its reader.
+- A hook keeps the channel, mode and sub-channel of its first render, for its reads and its
+  writes. The web client keeps them for its reads and `pushEntry` only.
+- `pushEntry` is `undefined` until the hook has mounted and the socket has first opened.
+- A write fails at once when the socket is closed or its query and variables are too large, as
+  a mutation does. The SDK logs it at error level (`plugin_host_data_channel_write_failed`), and
+  also a write the server refuses with an error.
+- A push with a falsy payload is dropped, as on the web client, and logged at debug level
+  (`plugin_host_data_channel_write_dropped`).
+  So is a replace or delete made while `pushEntry` is `undefined`, or after the channel's last
+  hook unmounted. A kept `pushEntry` still pushes, as on the web client.
+- The server refuses a payload that is not a JSON object or array, with an error. It drops some
+  writes with no error: an array payload, a channel the manifest does not declare, or a write
+  the manifest's permissions do not allow.
+- If one of the two subscriptions fails, the hook shows the error with the other one's entries,
+  so its data may lack some entries. The failed one is not started again while a hook of the
+  channel stays mounted. The SDK logs it at warn level (`plugin_host_data_channel_read_failed`).
+
 ## Breakout rooms
 
 Breakout rooms are handled by this same package: a breakout is the root `App`

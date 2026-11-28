@@ -5,6 +5,7 @@ import type {
   PluginLogger,
 } from '@mconf/bbb-mobile-plugin-api';
 import { createCustomMutations } from './custom-mutations';
+import { createDataChannels } from './data-channels';
 import type { CustomSubscriptions } from './custom-subscriptions';
 import type { PluginGraphqlState } from './graphql-state';
 import type { HostLog, HostLogLevel } from './log';
@@ -53,7 +54,9 @@ export function createPluginHost(
     useCustomMutation: graphql
       ? createCustomMutations(definition.name, graphql.state, log).useCustomMutation
       : notAvailable('useCustomMutation'),
-    useDataChannel: notAvailable('useDataChannel'),
+    useDataChannel: graphql
+      ? createDataChannels(definition.name, graphql.state, log).useDataChannel
+      : notAvailable('useDataChannel'),
     usePluginSettings: notAvailable('usePluginSettings'),
     useLocale: notAvailable('useLocale'),
     useCapabilities: useCapabilities ?? notAvailable('useCapabilities'),
