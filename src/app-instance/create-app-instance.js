@@ -17,6 +17,8 @@ import { createPluginHostLog } from '../plugins/app-log';
 import { createPluginActivationState } from '../plugins/activation-state';
 import { createPluginCapabilitiesState } from '../plugins/capabilities';
 import { createPluginCurrentUserState } from '../plugins/current-user';
+import { createPluginLocaleState } from '../plugins/locale';
+import i18n from '../utils/locales/i18n';
 import { createCustomSubscriptions } from '../plugins/custom-subscriptions';
 import { createPluginGraphqlState } from '../plugins/graphql-state';
 
@@ -59,6 +61,7 @@ export const createAppInstance = ({ isBreakout = false, plugins = undefined } = 
   instance.pluginHostLog = createPluginHostLog(instance.store);
   instance.pluginCapabilities = createPluginCapabilitiesState();
   instance.pluginCurrentUser = createPluginCurrentUserState();
+  instance.pluginLocale = createPluginLocaleState(i18n.language);
   instance.pluginGraphql = createPluginGraphqlState();
   const log = instance.pluginHostLog.write;
   instance.plugins = createPluginRegistry(plugins, {
@@ -66,6 +69,8 @@ export const createAppInstance = ({ isBreakout = false, plugins = undefined } = 
     log,
     useCapabilities: instance.pluginCapabilities.useCapabilities,
     useCurrentUser: instance.pluginCurrentUser.useCurrentUser,
+    getClientSettings: instance.getMeetingSettings,
+    useLocale: instance.pluginLocale.useLocale,
     graphql: {
       state: instance.pluginGraphql,
       subscriptions: createCustomSubscriptions(instance.pluginGraphql, log),

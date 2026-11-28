@@ -8,6 +8,7 @@ import type {
 } from '@mconf/bbb-mobile-plugin-api';
 import { createCustomMutations } from './custom-mutations';
 import { createDataChannels } from './data-channels';
+import { createUsePluginSettings } from './plugin-settings';
 import { createUseUsersBasicInfo } from './users-basic-info';
 import type { CustomSubscriptions } from './custom-subscriptions';
 import type { PluginGraphqlState } from './graphql-state';
@@ -37,6 +38,9 @@ const notAvailable = (member: string) => (): never => {
 export interface PluginHostServices {
   useCapabilities?: () => Capabilities;
   useCurrentUser?: () => GraphqlResult<HostCurrentUser>;
+  // The client settings the app downloaded at join.
+  getClientSettings?: () => unknown;
+  useLocale?: () => string;
   graphql?: { state: PluginGraphqlState; subscriptions: CustomSubscriptions };
 }
 
@@ -45,7 +49,9 @@ export interface PluginHostServices {
 export function createPluginHost(
   definition: MobilePluginDefinition,
   log: HostLog,
-  { useCapabilities, useCurrentUser, graphql }: PluginHostServices = {},
+  {
+    useCapabilities, useCurrentUser, getClientSettings, useLocale, graphql,
+  }: PluginHostServices = {},
 ): MobilePluginHost {
   return {
     hostApiVersion: HOST_API_VERSION,
@@ -63,8 +69,10 @@ export function createPluginHost(
     useDataChannel: graphql
       ? createDataChannels(definition.name, graphql.state, log).useDataChannel
       : notAvailable('useDataChannel'),
-    usePluginSettings: notAvailable('usePluginSettings'),
-    useLocale: notAvailable('useLocale'),
+    usePluginSettings: getClientSettings
+      ? createUsePluginSettings(definition.name, getClientSettings)
+      : notAvailable('usePluginSettings'),
+    useLocale: useLocale ?? notAvailable('useLocale'),
     useCapabilities: useCapabilities ?? notAvailable('useCapabilities'),
     setActionsSheetItems: notAvailable('setActionsSheetItems'),
     openSelector: notAvailable('openSelector'),
