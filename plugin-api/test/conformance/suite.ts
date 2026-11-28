@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest';
 import {
   HOST_API_VERSION,
   definePlugin,
+  type DataChannelEntry,
+  type DataChannelMode,
   type DialogAction,
   type GraphqlResult,
   type MobilePluginDefinition,
   type MobilePluginHost,
 } from '../../src/index.js';
-import { triggerOf } from '../ready.js';
+import { pushOf, triggerOf } from '../ready.js';
 
 /**
  * What the conformance suite needs from the host under test, besides the host itself.
@@ -43,13 +45,43 @@ export interface HostHarness {
   setCanSend?(canSend: boolean): void;
   /** The host of a second plugin in the same app. */
   otherPluginHost?(): MobilePluginHost;
+  /**
+   * Sets the entries of one of the plugin's data channels, as the server holds them, in any
+   * order. The host delivers them by its read mode.
+   */
+  setChannelEntries?(
+    channelName: string,
+    subChannelName: string,
+    entries: readonly DataChannelEntry<unknown>[],
+  ): void;
+  /** Makes the read of one of the plugin's data channels fail. */
+  failChannelRead?(channelName: string, subChannelName: string, error: unknown): void;
+  /**
+   * The data-channel writes the host sent to the server, in order. A delete of several ids
+   * may show as one write or as one per id.
+   */
+  channelWrites?(): readonly ChannelWrite[];
+  /** How many debug records the plugin's host has logged. */
+  debugLogCount?(): number;
 }
+
+/** A data-channel write the host sent to the server. */
+export type ChannelWrite =
+  | { type: 'push'; channelName: string; subChannelName: string; payload: unknown }
+  | { type: 'replace'; channelName: string; subChannelName: string; entryId: string; payload: unknown }
+  | { type: 'delete'; channelName: string; subChannelName: string; entryIds: readonly string[] };
 
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
 const MUTATION = 'mutation Conformance($value: String!) { conformance(value: $value) }';
 const OTHER_MUTATION = 'mutation Other($value: String!) { other(value: $value) }';
 const OK_ACTION: DialogAction = { label: 'OK', kind: 'primary', onPress: () => {} };
 const QUERY = 'subscription Conformance($id: Int) { conformance(id: $id) { value } }';
+const CHANNEL = 'conformance';
+const SUB_CHANNEL = 'default';
+const ALL_ITEMS: DataChannelMode = 'Hooks::DataChannel::AllItems';
+const LATEST_ITEM: DataChannelMode = 'Hooks::DataChannel::LatestItem';
+const NEW_ITEMS: DataChannelMode = 'Hooks::DataChannel::NewItems';
+const HOUR_MS = 3600000;
 
 // A harness member a case needs. A case fails on a harness that lacks it, so that
 // harness lists the case in `skip`.
@@ -294,17 +326,204 @@ export function describeHostConformance(
     });
 
     group('data channel', () => {
-      it.todo('sets pushEntry only once it can write, and drops a replace or delete made before then with a debug log');
-      it.todo('returns entries newest first by createdAt');
-      it.todo('stays loading until the first data or an error, and never returns an empty list before it');
-      it.todo('delivers every entry on each update in the all-items mode');
-      it.todo('delivers every entry first, then only the entries each update added or replaced, in the latest-item mode');
-      it.todo("delivers the channel's newest entry after any delete in the latest-item mode");
-      it.todo('delivers only entries created at or after the moment the hook subscribed, by the device clock, in the new-items mode');
-      it.todo('delivers nothing for a delete that leaves entries in the channel, in the new-items mode');
-      it.todo('delivers an empty list on a reset, or when deletes empty the channel, in the latest-item and new-items modes');
-      it.todo("shares one reader among the hooks of a plugin that read one channel, sub-channel and mode: a later hook gets the last delivery and the first hook's subscribe time");
-      it.todo('sends nothing to the hooks already mounted when another hook of the same reader mounts');
+      // An entry of the plugin's channel, created at this time (ms since the epoch).
+      const entry = (
+        harness: HostHarness,
+        entryId: string,
+        createdAt: number,
+        { updatedAt = createdAt, payload = { entryId } }: { updatedAt?: number; payload?: unknown } = {},
+      ): DataChannelEntry<unknown> => ({
+        entryId,
+        createdAt: new Date(createdAt).toISOString(),
+        updatedAt: new Date(updatedAt).toISOString(),
+        createdBy: 'w_conformance',
+        channelName: CHANNEL,
+        subChannelName: SUB_CHANNEL,
+        pluginName: harness.host.pluginName,
+        toRoles: [],
+        payloadJson: payload,
+      });
+      const read = (harness: HostHarness, mode: DataChannelMode = ALL_ITEMS) => {
+        const seen: GraphqlResult<readonly DataChannelEntry<unknown>[]>[] = [];
+        const view = renderHook(() => {
+          const channel = harness.host.useDataChannel<unknown>(CHANNEL, mode);
+          seen.push(channel.data);
+          return channel;
+        });
+        return { ...view, seen };
+      };
+      const ids = (result: GraphqlResult<readonly DataChannelEntry<unknown>[]>) => result.data?.map((e) => e.entryId);
+      const set = (harness: HostHarness, entries: readonly DataChannelEntry<unknown>[]) => {
+        const setEntries = member(harness, 'setChannelEntries');
+        act(() => setEntries(CHANNEL, SUB_CHANNEL, entries));
+      };
+
+      testCase('sets pushEntry only once it can write, and drops a replace or delete made before then with a debug log', async () => {
+        const harness = createHarness();
+        const setCanSend = member(harness, 'setCanSend');
+        const writes = member(harness, 'channelWrites');
+        const debugLogCount = member(harness, 'debugLogCount');
+        act(() => setCanSend(false));
+        const view = read(harness);
+        expect(view.result.current.pushEntry).toBeUndefined();
+        const before = debugLogCount();
+        act(() => view.result.current.replaceEntry('entry', { replaced: true }));
+        act(() => view.result.current.deleteEntry(['entry']));
+        expect(writes()).toEqual([]);
+        expect(debugLogCount()).toBe(before + 2);
+        act(() => setCanSend(true));
+        await waitFor(() => expect(view.result.current.pushEntry).toBeDefined());
+        act(() => pushOf(view.result.current)({ pushed: true }));
+        expect(writes()).toEqual([{ type: 'push', channelName: CHANNEL, subChannelName: SUB_CHANNEL, payload: { pushed: true } }]);
+      });
+
+      testCase('returns entries newest first by createdAt', () => {
+        const harness = createHarness();
+        const now = Date.now();
+        const view = read(harness);
+        set(harness, [entry(harness, 'a', now - 3000), entry(harness, 'c', now - 1000), entry(harness, 'b', now - 2000)]);
+        expect(ids(view.result.current.data)).toEqual(['c', 'b', 'a']);
+      });
+
+      testCase('stays loading until the first data or an error, and never returns an empty list before it', () => {
+        const harness = createHarness();
+        const view = read(harness);
+        expect(view.result.current.data).toEqual({ loading: true });
+        set(harness, []);
+        expect(view.result.current.data).toEqual({ loading: false, data: [] });
+        expect(view.seen.slice(0, -1).every((r) => r.loading && r.data === undefined)).toBe(true);
+
+        const failing = createHarness();
+        const failed = read(failing);
+        const failure = new Error('refused');
+        act(() => member(failing, 'failChannelRead')(CHANNEL, SUB_CHANNEL, failure));
+        expect(failed.result.current.data.loading).toBe(false);
+        expect(failed.result.current.data.error).toBe(failure);
+        expect(failed.seen.every((r) => r.data === undefined)).toBe(true);
+      });
+
+      testCase('delivers every entry on each update in the all-items mode', () => {
+        const harness = createHarness();
+        const now = Date.now();
+        const view = read(harness, ALL_ITEMS);
+        set(harness, [entry(harness, 'a', now - 2000)]);
+        expect(ids(view.result.current.data)).toEqual(['a']);
+        set(harness, [entry(harness, 'a', now - 2000), entry(harness, 'b', now - 1000)]);
+        expect(new Set(ids(view.result.current.data))).toEqual(new Set(['a', 'b']));
+        set(harness, [entry(harness, 'b', now - 1000)]);
+        expect(ids(view.result.current.data)).toEqual(['b']);
+      });
+
+      testCase('delivers every entry first, then only the entries each update added or replaced, in the latest-item mode', () => {
+        const harness = createHarness();
+        const now = Date.now();
+        const a = entry(harness, 'a', now - 3000);
+        const b = entry(harness, 'b', now - 2000);
+        const view = read(harness, LATEST_ITEM);
+        set(harness, [a, b]);
+        expect(ids(view.result.current.data)).toEqual(['b', 'a']);
+        const c = entry(harness, 'c', now - 1000);
+        set(harness, [a, b, c]);
+        expect(ids(view.result.current.data)).toEqual(['c']);
+        const replaced = entry(harness, 'a', now - 3000, { updatedAt: now, payload: { replaced: true } });
+        set(harness, [replaced, b, c]);
+        expect(view.result.current.data.data).toEqual([replaced]);
+      });
+
+      testCase("delivers the channel's newest entry after any delete in the latest-item mode", () => {
+        const harness = createHarness();
+        const now = Date.now();
+        const [a, b, c] = [entry(harness, 'a', now - 3000), entry(harness, 'b', now - 2000), entry(harness, 'c', now - 1000)];
+        const view = read(harness, LATEST_ITEM);
+        set(harness, [a, b, c]);
+        set(harness, [a, b, c, entry(harness, 'd', now)]);
+        expect(ids(view.result.current.data)).toEqual(['d']);
+        set(harness, [a, b, c]);
+        expect(ids(view.result.current.data)).toEqual(['c']);
+        // A replace makes a the delivery, so the next one shows the delete's own effect.
+        const replaced = entry(harness, 'a', now - 3000, { updatedAt: now, payload: { replaced: true } });
+        set(harness, [replaced, b, c]);
+        expect(ids(view.result.current.data)).toEqual(['a']);
+        set(harness, [replaced, c]);
+        expect(ids(view.result.current.data)).toEqual(['c']);
+      });
+
+      testCase('delivers only entries created at or after the moment the hook subscribed, by the device clock, in the new-items mode', () => {
+        const harness = createHarness();
+        const now = Date.now();
+        const old = entry(harness, 'old', now - HOUR_MS);
+        const view = read(harness, NEW_ITEMS);
+        set(harness, [old]);
+        expect(view.result.current.data).toEqual({ loading: false, data: [] });
+        const fresh = entry(harness, 'fresh', now + HOUR_MS);
+        set(harness, [old, fresh]);
+        expect(ids(view.result.current.data)).toEqual(['fresh']);
+        // A replace of an older entry is not new.
+        set(harness, [entry(harness, 'old', now - HOUR_MS, { updatedAt: now + HOUR_MS }), fresh]);
+        expect(ids(view.result.current.data)).toEqual(['fresh']);
+        // A replace of an entry created after the subscribe is.
+        const replaced = entry(harness, 'fresh', now + HOUR_MS, { updatedAt: now + 2 * HOUR_MS, payload: { replaced: true } });
+        set(harness, [entry(harness, 'old', now - HOUR_MS, { updatedAt: now + HOUR_MS }), replaced]);
+        expect(view.result.current.data.data).toEqual([replaced]);
+      });
+
+      testCase('delivers nothing for a delete that leaves entries in the channel, in the new-items mode', () => {
+        const harness = createHarness();
+        const now = Date.now();
+        const [first, second] = [entry(harness, 'first', now + HOUR_MS), entry(harness, 'second', now + 2 * HOUR_MS)];
+        const view = read(harness, NEW_ITEMS);
+        set(harness, []);
+        set(harness, [first, second]);
+        const delivered = view.result.current.data;
+        expect(new Set(ids(delivered))).toEqual(new Set(['first', 'second']));
+        set(harness, [second]);
+        expect(view.result.current.data).toBe(delivered);
+      });
+
+      testCase('delivers an empty list on a reset, or when deletes empty the channel, in the latest-item and new-items modes', () => {
+        const harness = createHarness();
+        const now = Date.now();
+        const old = entry(harness, 'old', now - HOUR_MS);
+        const fresh = entry(harness, 'fresh', now + HOUR_MS);
+        const latest = read(harness, LATEST_ITEM);
+        const fromNow = read(harness, NEW_ITEMS);
+        set(harness, [old]);
+        set(harness, [old, fresh]);
+        expect(ids(fromNow.result.current.data)).toEqual(['fresh']);
+        set(harness, []);
+        expect(latest.result.current.data).toEqual({ loading: false, data: [] });
+        expect(fromNow.result.current.data).toEqual({ loading: false, data: [] });
+      });
+
+      testCase("shares one reader among the hooks of a plugin that read one channel, sub-channel and mode: a later hook gets the last delivery and the first hook's subscribe time", async () => {
+        const harness = createHarness();
+        const now = Date.now();
+        const [a, b] = [entry(harness, 'a', now - 3000), entry(harness, 'b', now - 2000)];
+        read(harness, LATEST_ITEM);
+        set(harness, [a, b]);
+        set(harness, [a, b, entry(harness, 'c', now - 1000)]);
+        const later = read(harness, LATEST_ITEM);
+        expect(ids(later.seen[0])).toEqual(['c']);
+
+        const first = read(harness, NEW_ITEMS);
+        const subscribedBy = Date.now();
+        await new Promise((resolve) => { setTimeout(resolve, 50); });
+        const second = read(harness, NEW_ITEMS);
+        // Created after the first hook subscribed, and before the second one did.
+        const between = entry(harness, 'between', subscribedBy + 25);
+        set(harness, [a, b, entry(harness, 'c', now - 1000), between]);
+        expect(ids(first.result.current.data)).toEqual(['between']);
+        expect(ids(second.result.current.data)).toEqual(['between']);
+      });
+
+      testCase('sends nothing to the hooks already mounted when another hook of the same reader mounts', () => {
+        const harness = createHarness();
+        const view = read(harness);
+        set(harness, [entry(harness, 'a', Date.now())]);
+        const renders = view.seen.length;
+        read(harness);
+        expect(view.seen.length).toBe(renders);
+      });
     });
 
     group('actions sheet', () => {

@@ -2,11 +2,13 @@ import { HOST_API_VERSION, definePlugin, type MobilePluginHost } from '@mconf/bb
 import { createPluginRegistry } from '../../../src/plugins/registry';
 import { createPluginGraphqlState } from '../../../src/plugins/graphql-state';
 import { createCustomSubscriptions } from '../../../src/plugins/custom-subscriptions';
+import { DATA_CHANNEL_READS, DATA_CHANNEL_WRITES } from '../../../src/plugins/data-channels';
 import type { HostLog, HostLogLevel } from '../../../src/plugins/log';
 import { createFakeTransport } from './fake-transport';
 import {
   describeHostConformance,
   describeLoaderConformance,
+  type ChannelWrite,
   type HostHarness,
   type LoaderHarness,
 } from '../conformance/suite';
@@ -57,8 +59,35 @@ describeHostConformance('SDK host', (): HostHarness => {
     // The socket opened before the case starts, so only the client can be missing.
     setCanSend: (canSend) => state.setTransport(canSend ? fake.transport : null),
     otherPluginHost: () => other,
+    // The server's entries, sent as both views would: every entry public, no private one.
+    setChannelEntries: (channelName, subChannelName, entries) => {
+      const variables = { pluginName: host.pluginName, channelName, subChannelName };
+      const rows = entries.map((entry) => ({
+        ...entry,
+        toRoles: entry.toRoles.length > 0 ? entry.toRoles : null,
+        __typename: 'pluginDataChannelEntry_public',
+      }));
+      fake.push(DATA_CHANNEL_READS.public, variables, { loading: false, data: { pluginDataChannelEntry_public: rows } });
+      fake.push(DATA_CHANNEL_READS.private, variables, { loading: false, data: { pluginDataChannelEntry_private: [] } });
+    },
+    failChannelRead: (channelName, subChannelName, error) => {
+      const variables = { pluginName: host.pluginName, channelName, subChannelName };
+      fake.push(DATA_CHANNEL_READS.public, variables, { loading: false, error });
+    },
+    channelWrites: () => fake.sent.flatMap(({ mutation, variables }): ChannelWrite[] => {
+      const v = variables as Record<string, unknown> & { channelName: string; subChannelName: string };
+      const channel = { channelName: v.channelName, subChannelName: v.subChannelName };
+      if (mutation === DATA_CHANNEL_WRITES.push) return [{ type: 'push', ...channel, payload: v.payloadJson }];
+      if (mutation === DATA_CHANNEL_WRITES.replace) {
+        return [{ type: 'replace', ...channel, entryId: String(v.entryId), payload: v.payloadJson }];
+      }
+      if (mutation === DATA_CHANNEL_WRITES.delete) return [{ type: 'delete', ...channel, entryIds: [String(v.entryId)] }];
+      if (mutation === DATA_CHANNEL_WRITES.reset) return [{ type: 'delete', ...channel, entryIds: ['RESET_DATA_CHANNEL'] }];
+      return [];
+    }),
+    debugLogCount: () => count('debug'),
   };
-}, ['identity', 'logger', 'custom subscription', 'custom mutation']);
+}, ['identity', 'logger', 'custom subscription', 'custom mutation', 'data channel']);
 
 describeLoaderConformance('SDK host', (): LoaderHarness => {
   const { log, count } = recorder();
