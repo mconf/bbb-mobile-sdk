@@ -10,6 +10,8 @@ export interface PluginGraphqlTransport {
   ): () => void;
   // Sends a mutation. It settles once the server accepted or refused it.
   mutate(mutation: string, variables: unknown): Promise<unknown>;
+  // The bytes of the mutation's query and variables as the socket would send them.
+  mutationBytes?(mutation: string, variables: unknown): number;
 }
 
 export interface PluginGraphqlSnapshot {

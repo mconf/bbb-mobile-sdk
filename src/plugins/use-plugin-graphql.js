@@ -1,6 +1,9 @@
 import { gql, useApolloClient } from '@apollo/client';
+import { getDefaultValues, getOperationDefinition } from '@apollo/client/utilities';
+import { print } from 'graphql';
 import { useLayoutEffect } from 'react';
 import { useAppInstance } from '../app-instance/context';
+import { operationBytes } from './message-size';
 import { withoutPatchedNames } from './patched-names';
 
 // The plugins' GraphQL transport (graphql-state.ts) on this App's Apollo client.
@@ -22,6 +25,13 @@ const createApolloTransport = (client) => ({
     variables,
     fetchPolicy: 'no-cache',
   }),
+  // Apollo sends the query as print() writes it, which can be longer than its source, and
+  // adds the defaults the operation declares to the variables.
+  mutationBytes: (mutation, variables) => {
+    const document = gql(mutation);
+    const defaults = getDefaultValues(getOperationDefinition(document));
+    return operationBytes(print(document), { ...defaults, ...variables });
+  },
 });
 
 // Gives the plugin host this App's Apollo client, which exists only once the user

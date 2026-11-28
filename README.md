@@ -118,8 +118,8 @@ them hold no variables.
   unmounts. The SDK logs the failure at warn level (`plugin_host_subscription_failed`).
 - A mutation's trigger is `null` until its hook has mounted and the App's GraphQL socket has
   first opened. It stays set after, and its promise never rejects.
-- A call made while the socket is closed fails at once, so it is never kept for later. A call
-  whose variables are over 10 MB fails at once too.
+- A call fails at once when the socket is closed, or when its query and variables take over
+  9,934,463 bytes in the socket's message. No call is kept for later.
 - A failed call is logged at error level (`plugin_host_mutation_failed`). It shows in the
   hook's state if it is still the plugin's last call of that mutation. A call through a kept
   trigger after the plugin's last hook with that mutation unmounted is dropped and logged at

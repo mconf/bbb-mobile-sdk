@@ -8,20 +8,10 @@ import type { MutationState, MutationTrigger } from '@mconf/bbb-mobile-plugin-ap
 import type { PluginGraphqlState } from './graphql-state';
 import { errorInfo, type HostLog } from './log';
 import { operationName } from './custom-subscriptions';
-
-// The app's GraphQL link drops a mutation whose variables are larger than this, and
-// Apollo then never settles the call (use-join-meeting.js). The host fails it instead.
-export const MAX_MUTATION_VARIABLES_BYTES = 10485760;
+import { MAX_OPERATION_BYTES, operationBytes } from './message-size';
 
 const IDLE: MutationState = Object.freeze({ loading: false });
 const SENDING: MutationState = Object.freeze({ loading: true });
-
-// UTF-8 bytes, as the app's link measures them.
-const utf8Length = (text: string): number => text
-  .replace(/[\ud800-\udbff][\udc00-\udfff]/g, 'xxxx')
-  .replace(/[\u0800-\uffff]/g, 'xxx')
-  .replace(/[\u0080-\u07ff]/g, 'xx')
-  .length;
 
 interface Slot {
   state: MutationState;
@@ -76,9 +66,10 @@ export function createCustomMutations(
       if (!transport || !graphql.canSend()) {
         throw new Error('The GraphQL socket is closed; the mutation was not sent');
       }
-      const bytes = utf8Length(JSON.stringify(variables) ?? '');
-      if (bytes > MAX_MUTATION_VARIABLES_BYTES) {
-        throw new Error(`The mutation's variables are ${bytes} bytes; at most ${MAX_MUTATION_VARIABLES_BYTES} can be sent`);
+      const bytes = transport.mutationBytes?.(mutation, variables)
+        ?? operationBytes(mutation, variables);
+      if (bytes > MAX_OPERATION_BYTES) {
+        throw new Error(`The mutation is ${bytes} bytes; at most ${MAX_OPERATION_BYTES} can be sent`);
       }
       outcome = transport.mutate(mutation, variables);
     } catch (error) {
