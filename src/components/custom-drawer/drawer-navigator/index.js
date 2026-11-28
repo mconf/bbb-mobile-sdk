@@ -16,6 +16,7 @@ import useAppState from '../../../hooks/use-app-state';
 import AppPluginHeadlessParts from '../../../plugins/app-headless-parts';
 import usePluginActivation from '../../../plugins/use-plugin-activation';
 import usePluginCapabilities from '../../../plugins/use-plugin-capabilities';
+import usePluginCurrentUser from '../../../plugins/use-plugin-current-user';
 import usePluginGraphql from '../../../plugins/use-plugin-graphql';
 import BreakoutRoomScreen from '../../../screens/breakout-room-screen';
 import FullscreenWrapperScreen from '../../../screens/fullscreen-wrapper-screen';
@@ -89,6 +90,7 @@ const DrawerNavigator = ({
   useModalListener();
   usePluginActivation();
   usePluginCapabilities();
+  usePluginCurrentUser();
   usePluginGraphql();
 
   // Shared by every drawer screen header: recording indicator + camera flip.

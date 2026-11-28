@@ -206,8 +206,10 @@ list and each plugin's `mobile.enabled` setting (`src/plugins/activation.ts`).
 Their `useCapabilities` reads `pluginCapabilities`, which `DrawerNavigator` keeps in step
 with the meeting (`src/plugins/use-plugin-capabilities.js`). `DrawerNavigator` also mounts
 the active plugins' `Headless` parts while the user is logged in
-(`src/plugins/headless-parts.ts`). Their custom subscriptions, mutations and data
-channels use `pluginGraphql`: `DrawerNavigator` gives it the Apollo client
+(`src/plugins/headless-parts.ts`). Their `useCurrentUser` reads `pluginCurrentUser`, which
+`DrawerNavigator` feeds from the app's own current-user subscription
+(`src/plugins/use-plugin-current-user.js`). Their `useUsersBasicInfo`, custom subscriptions,
+mutations and data channels use `pluginGraphql`: `DrawerNavigator` gives it the Apollo client
 (`src/plugins/use-plugin-graphql.js`), and `use-join-meeting.js` reports when the socket
 opens and closes. React reads the instance through
 `useAppInstance()` / `useLiveKitRoom()` /

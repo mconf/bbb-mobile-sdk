@@ -16,6 +16,7 @@ import { createPluginRegistry } from '../plugins/registry';
 import { createPluginHostLog } from '../plugins/app-log';
 import { createPluginActivationState } from '../plugins/activation-state';
 import { createPluginCapabilitiesState } from '../plugins/capabilities';
+import { createPluginCurrentUserState } from '../plugins/current-user';
 import { createCustomSubscriptions } from '../plugins/custom-subscriptions';
 import { createPluginGraphqlState } from '../plugins/graphql-state';
 
@@ -57,12 +58,14 @@ export const createAppInstance = ({ isBreakout = false, plugins = undefined } = 
 
   instance.pluginHostLog = createPluginHostLog(instance.store);
   instance.pluginCapabilities = createPluginCapabilitiesState();
+  instance.pluginCurrentUser = createPluginCurrentUserState();
   instance.pluginGraphql = createPluginGraphqlState();
   const log = instance.pluginHostLog.write;
   instance.plugins = createPluginRegistry(plugins, {
     isBreakout,
     log,
     useCapabilities: instance.pluginCapabilities.useCapabilities,
+    useCurrentUser: instance.pluginCurrentUser.useCurrentUser,
     graphql: {
       state: instance.pluginGraphql,
       subscriptions: createCustomSubscriptions(instance.pluginGraphql, log),
