@@ -2,6 +2,7 @@ import { createMockHost } from '../src/testing/index.js';
 import { CONFORMANCE_GROUPS, describeHostConformance } from './conformance/suite.js';
 import { MOCK_SKIPS } from './conformance/mock-skips.js';
 import { mockChannelMembers } from './conformance/mock-channel-members.js';
+import { mockReadMembers } from './conformance/mock-read-members.js';
 
 describeHostConformance('mock host', () => {
   const { host, controller } = createMockHost();
@@ -17,5 +18,6 @@ describeHostConformance('mock host', () => {
     // A second mock: each serves one plugin, so they share nothing.
     otherPluginHost: () => createMockHost().host,
     ...mockChannelMembers(controller),
+    ...mockReadMembers(controller),
   };
 }, CONFORMANCE_GROUPS, MOCK_SKIPS);
