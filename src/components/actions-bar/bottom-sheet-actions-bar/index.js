@@ -69,7 +69,9 @@ const BottomSheetActionsBar = ({ alwaysOpen }) => {
 
   useEffect(() => {
     if (expandedActionsBar) {
-      bottomSheetRef.current?.snapToIndex?.(1);
+      // expand() opens the last snap point: the expanded one in portrait, the only one in
+      // landscape, where snapToIndex(1) throws.
+      bottomSheetRef.current?.expand?.();
       dispatch(setExpandActionsBar(false));
     }
   }, [expandedActionsBar]);
