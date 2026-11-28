@@ -131,9 +131,10 @@ the App's GraphQL connection. Plugin operations skip Apollo's cache, and the SDK
 them hold no variables.
 
 - Hooks with the same query text and the same variables (their JSON with the top-level keys
-  sorted) share one subscription, across plugins. A subscription that fails keeps its last
-  data with the error, and is not started again until its arguments change or its last hook
-  unmounts. The SDK logs the failure at warn level (`plugin_host_subscription_failed`).
+  sorted) share one subscription, across plugins. A hook that remounts within one React commit
+  keeps it, unless it failed. A failed subscription keeps its last data with the error, and
+  starts again only when its arguments change or its last hook unmounts. The SDK logs the
+  failure at warn level (`plugin_host_subscription_failed`).
 - A mutation's trigger is `null` until its hook has mounted and the App's GraphQL socket has
   first opened. It stays set after, and its promise never rejects.
 - A call fails at once when the socket is closed, or when its query and variables take over

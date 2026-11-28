@@ -1,4 +1,5 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, render, renderHook } from '@testing-library/react';
+import { StrictMode, createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import {
   HOST_API_VERSION,
@@ -38,6 +39,9 @@ const setup = ({ attach = true } = {}) => {
   });
   return { fake, state, entries, a: hosts[0], b: hosts[1] };
 };
+
+// Lets a release deferred by custom-subscriptions.ts run.
+const settle = () => act(async () => { await Promise.resolve(); });
 
 const watch = (host: MobilePluginHost, query = QUERY, variables?: Record<string, unknown>) => {
   const seen: GraphqlResult<unknown>[] = [];
@@ -84,13 +88,84 @@ describe('plugin host: custom subscriptions', () => {
     expect(second.result.current.data).toBe(1);
   });
 
-  it('ends the server subscription when its last hook unmounts', () => {
+  it('ends the server subscription when its last hook unmounts', async () => {
     const { fake, a, b } = setup();
     const first = watch(a);
     const second = watch(b);
     first.unmount();
+    await settle();
     expect(fake.unsubscribed).toEqual([]);
     second.unmount();
+    await settle();
+    expect(fake.unsubscribed).toEqual([QUERY]);
+  });
+
+  it('keeps the subscription and its data when a hook unmounts and mounts again in one React commit', async () => {
+    const { fake, a } = setup();
+    const seen: GraphqlResult<unknown>[] = [];
+    const Reader = () => {
+      seen.push(a.useCustomSubscription(QUERY));
+      return null;
+    };
+    const view = render(createElement(Reader, { key: 1 }));
+    act(() => fake.push(QUERY, undefined, { loading: false, data: 1 }));
+    const before = seen.length;
+    view.rerender(createElement(Reader, { key: 2 }));
+    await settle();
+    expect(seen.length).toBeGreaterThan(before);
+    expect(seen.slice(before)).toEqual(seen.slice(before).map(() => ({ loading: false, data: 1 })));
+    expect(fake.unsubscribed).toEqual([]);
+    expect(fake.subscriptionCount(QUERY)).toBe(1);
+    act(() => fake.push(QUERY, undefined, { loading: false, data: 2 }));
+    expect(seen.at(-1)).toEqual({ loading: false, data: 2 });
+  });
+
+  it('starts a failed subscription again when its hook unmounts and mounts again in one React commit', async () => {
+    const { fake, a } = setup();
+    const Reader = () => {
+      a.useCustomSubscription(QUERY);
+      return null;
+    };
+    const view = render(createElement(Reader, { key: 1 }));
+    act(() => fake.push(QUERY, undefined, { loading: false, error: new Error('validation-failed') }));
+    view.rerender(createElement(Reader, { key: 2 }));
+    await settle();
+    expect(fake.unsubscribed).toEqual([QUERY]);
+    expect(fake.subscriptionCount(QUERY)).toBe(2);
+  });
+
+  it('starts a new subscription for a hook that mounts after the last one ended', async () => {
+    const { fake, a } = setup();
+    const first = watch(a);
+    act(() => fake.push(QUERY, undefined, { loading: false, data: 1 }));
+    first.unmount();
+    await settle();
+    expect(fake.unsubscribed).toEqual([QUERY]);
+    const later = watch(a);
+    expect(later.seen[0]).toEqual({ loading: true });
+    expect(fake.subscriptionCount(QUERY)).toBe(2);
+  });
+
+  it('keeps one server subscription under StrictMode', async () => {
+    const { fake, a } = setup();
+    const Reader = () => {
+      a.useCustomSubscription(QUERY);
+      return null;
+    };
+    const view = render(createElement(StrictMode, null, createElement(Reader)));
+    await settle();
+    expect(fake.subscriptionCount(QUERY)).toBe(1);
+    expect(fake.unsubscribed).toEqual([]);
+    view.unmount();
+    await settle();
+    expect(fake.unsubscribed).toEqual([QUERY]);
+  });
+
+  it('ends the server subscription once when two ends are pending for it', async () => {
+    const { fake, a } = setup();
+    watch(a).unmount();
+    watch(a).unmount();
+    await settle();
     expect(fake.unsubscribed).toEqual([QUERY]);
   });
 
@@ -167,10 +242,11 @@ describe('plugin host: custom subscriptions', () => {
     expect(view.result.current).toEqual({ loading: false, data: 'other' });
   });
 
-  it('ends the previous server subscription after an argument change', () => {
+  it('ends the previous server subscription after an argument change', async () => {
     const { fake, a } = setup();
     const view = watch(a, QUERY, { id: 1 });
     view.rerender({ query: QUERY, variables: { id: 2 } });
+    await settle();
     expect(fake.unsubscribed).toEqual([QUERY]);
     expect(fake.subscriptionCount(QUERY)).toBe(2);
   });

@@ -111,13 +111,23 @@ export function createCustomSubscriptions(
     return entry;
   };
 
+  // An entry leaves the map only here, so one that is no longer current has ended.
+  const end = (entry: Entry) => {
+    if (entry.holders.size > 0 || !current(entry)) return;
+    entries.delete(entry.key);
+    entry.end?.();
+  };
+
+  // A subscription ends one microtask after its last hook unmounts. A hook that mounts in
+  // the same React commit then keeps it and its data, as on the web client. A failed one
+  // ends at once, so that mount starts it again.
   const release = (entry: Entry, pluginName: string) => {
     const count = (entry.holders.get(pluginName) ?? 1) - 1;
     if (count > 0) entry.holders.set(pluginName, count);
     else entry.holders.delete(pluginName);
     if (entry.holders.size > 0) return;
-    if (current(entry)) entries.delete(entry.key);
-    entry.end?.();
+    if (entry.result.error !== undefined) end(entry);
+    else queueMicrotask(() => end(entry));
   };
 
   return {
