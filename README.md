@@ -108,8 +108,9 @@ A plugin's `useCapabilities()` reports:
 - `inBreakout`: the user has gone into a breakout room, where the main room's media is off.
 - `placements`: empty. The SDK draws no plugin placement yet.
 
-A part reads the current user with `useCurrentUser`, and the meeting's users with
-`useUsersBasicInfo`.
+A part reads the current user with `useCurrentUser`, the meeting's users with
+`useUsersBasicInfo`, its settings with `usePluginSettings`, and the app language with
+`useLocale`.
 
 - `useCurrentUser` gives the contract's fields from the app's own current-user subscription. It
   stops loading at the first result and never loads again. With no usable row it gives
@@ -119,6 +120,11 @@ A part reads the current user with `useCurrentUser`, and the meeting's users wit
   `bot: true`, ordered by name. Its hooks share one subscription, across plugins, and a failed
   read keeps the last list with the error, as a custom subscription does. While the user list
   is locked, a locked viewer's list holds only the moderators, without the viewer.
+- `usePluginSettings` gives a copy of the plugin's whole `settings` block, `mobile` included, from
+  the client settings the app downloaded at join. It has it from the first render, with no
+  subscription.
+- `useLocale` gives the app language as a BCP 47 tag (`pt_BR` becomes `pt-BR`), and updates when
+  the user changes the language.
 
 A part reads and writes the meeting with `useCustomSubscription` and `useCustomMutation`, over
 the App's GraphQL connection. Plugin operations skip Apollo's cache, and the SDK's records of

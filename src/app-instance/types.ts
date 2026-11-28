@@ -9,6 +9,7 @@ import type { DeferredLog } from '../plugins/deferred-log';
 import type { PluginActivationState } from '../plugins/activation-state';
 import type { PluginCapabilitiesState } from '../plugins/capabilities';
 import type { PluginCurrentUserState } from '../plugins/current-user';
+import type { PluginLocaleState } from '../plugins/locale';
 import type { PluginGraphqlState } from '../plugins/graphql-state';
 
 // One AppInstance exists per mounted root `App` (App.js). It owns everything
@@ -67,6 +68,8 @@ export interface AppInstance {
   pluginCapabilities: PluginCapabilitiesState;
   // What their useCurrentUser() returns (src/plugins/current-user.ts)
   pluginCurrentUser: PluginCurrentUserState;
+  // What their useLocale() returns (src/plugins/locale.ts)
+  pluginLocale: PluginLocaleState;
   // The GraphQL client and socket their useUsersBasicInfo, custom subscriptions,
   // mutations and data channels use (src/plugins/graphql-state.ts)
   pluginGraphql: PluginGraphqlState;
