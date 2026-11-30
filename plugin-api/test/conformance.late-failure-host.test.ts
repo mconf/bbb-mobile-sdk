@@ -11,6 +11,7 @@ import { CONFORMANCE_GROUPS, describeHostConformance, type HostHarness } from '.
 import { MOCK_SKIPS } from './conformance/mock-skips.js';
 import { mockChannelMembers } from './conformance/mock-channel-members.js';
 import { mockReadMembers } from './conformance/mock-read-members.js';
+import { mockActionsSheetMembers } from './conformance/mock-actions-sheet-members.js';
 import { triggerOf } from './ready.js';
 
 const NAME = 'host that reports a failure after the send';
@@ -96,6 +97,7 @@ const createLateFailureHarness = (): HostHarness => {
     otherPluginHost: () => createLateFailureHarness().host,
     ...mockChannelMembers(controller),
     ...mockReadMembers(controller),
+    ...mockActionsSheetMembers(controller),
   };
 };
 
