@@ -11,6 +11,7 @@ import type { PluginCapabilitiesState } from '../plugins/capabilities';
 import type { PluginCurrentUserState } from '../plugins/current-user';
 import type { PluginLocaleState } from '../plugins/locale';
 import type { PluginGraphqlState } from '../plugins/graphql-state';
+import type { PluginActionsSheetState } from '../plugins/actions-sheet';
 
 // One AppInstance exists per mounted root `App` (App.js). It owns everything
 // that used to be a module-level singleton, so that a breakout room (a second
@@ -73,6 +74,8 @@ export interface AppInstance {
   // The GraphQL client and socket their useUsersBasicInfo, custom subscriptions,
   // mutations and data channels use (src/plugins/graphql-state.ts)
   pluginGraphql: PluginGraphqlState;
+  // Their actions sheet items, and the selector lists they open (src/plugins/actions-sheet.ts)
+  pluginActionsSheet: PluginActionsSheetState;
   pluginHostLog: DeferredLog;
 
   dispose: () => Promise<void>;

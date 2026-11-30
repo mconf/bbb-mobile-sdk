@@ -167,6 +167,51 @@ The channels must be declared in the plugin's web manifest, which the meeting lo
   so its data may lack some entries. The failed one is not started again while a hook of the
   channel stays mounted. The SDK logs it at warn level (`plugin_host_data_channel_read_failed`).
 
+A plugin adds rows to the actions sheet with `setActionsSheetItems`, and the SDK draws them. Each
+selector item becomes a row above "Change audio output", in that row's look. A tap on the row
+opens the item's options in a modal list.
+
+- Only the rows of active plugins are drawn. A row shows the item's icon, label and badge, and
+  the label of the option whose `value` is the item's `value`. It follows each new set of items
+  the plugin sends. A pending row shows `pendingLabel`, or "Updating…", with a spinner, and
+  ignores taps.
+- A tap on a row closes the sheet and opens the list. The list is at most 70 % of the window's
+  height; longer lists scroll. It opens with the selected option in view.
+- Picking an option closes the list and calls `onChange` on the plugin's own item. Picking the
+  selected option only closes the list, as on the web client. A disabled option cannot be
+  picked.
+- Back, or a tap outside the list, closes it and calls nothing. An `onChange` that throws or
+  returns a rejected promise is logged (`plugin_host_selector_change_failed`).
+- The list closes when its item goes away or turns pending. Options added or removed while it
+  is open show at once.
+- `openSelector(id)` opens the list whether the sheet is open or closed. For an id with no
+  selector item, or a pending one, it logs a warning and does nothing
+  (`plugin_host_selector_not_found`, `plugin_host_selector_pending`).
+- The list opens only while the user is in the meeting and not in a breakout room, and for an
+  active plugin. It replaces an open plugin list, but never another modal, such as a poll. Then
+  `openSelector` logs at info level and does nothing (`plugin_host_selector_blocked`), and a tap
+  on a row only closes the sheet. While the chat is open, which a modal would close,
+  `openSelector` also logs `plugin_host_selector_blocked` and does nothing.
+- The SDK logs an items argument that is not a list, and treats it as an empty list, so the
+  plugin's rows go away. It drops, and logs, an item of an unknown type, and each item with a
+  repeated id after the first, counting the ids of items of every type.
+- It also drops, and logs, an item without a string `id`, `label` or `value`, an `options` list
+  or an `onChange` function. The same goes for an item whose fields cannot be read
+  (`plugin_host_actions_sheet_item_unreadable`), and for an item with no option to draw.
+- In an item it keeps, the SDK leaves out, and logs, options without a string value and label,
+  options with a repeated value, and text fields that are not strings. An icon that is not a
+  `MaterialCommunityIcons` name draws no icon, and a `value` that names no option shows no
+  choice; both are logged.
+- These codes start with `plugin_host_actions_sheet_`. A problem is logged when a call has it
+  and the call before did not, since a plugin may send its items on every change.
+- Screen readers read a row as its `accessibilityLabel` (or else its `label`), a colon and the
+  selected option's label. They read each option as a radio button, as its `accessibilityLabel`
+  or else its `label`; an option's description and badge are not read.
+- When a row's selected option changes, the SDK announces the row's new reading. A change made
+  while the row is pending is announced when the row is no longer pending. It is announced only
+  if the option differs from the one the row had before it turned pending. A row's first
+  selected option is not announced.
+
 ## Breakout rooms
 
 Breakout rooms are handled by this same package: a breakout is the root `App`

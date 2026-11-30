@@ -14,6 +14,7 @@ import ScreenshareManager from '../services/webrtc/screenshare-manager';
 import { createIceServerCache } from '../services/webrtc/fetch-ice-servers';
 import { createPluginRegistry } from '../plugins/registry';
 import { createPluginHostLog } from '../plugins/app-log';
+import { createAppActionsSheet } from '../plugins/app-actions-sheet';
 import { createPluginActivationState } from '../plugins/activation-state';
 import { createPluginCapabilitiesState } from '../plugins/capabilities';
 import { createPluginCurrentUserState } from '../plugins/current-user';
@@ -64,6 +65,7 @@ export const createAppInstance = ({ isBreakout = false, plugins = undefined } = 
   instance.pluginLocale = createPluginLocaleState(i18n.language);
   instance.pluginGraphql = createPluginGraphqlState();
   const log = instance.pluginHostLog.write;
+  instance.pluginActionsSheet = createAppActionsSheet(instance, log);
   instance.plugins = createPluginRegistry(plugins, {
     isBreakout,
     log,
@@ -75,6 +77,7 @@ export const createAppInstance = ({ isBreakout = false, plugins = undefined } = 
       state: instance.pluginGraphql,
       subscriptions: createCustomSubscriptions(instance.pluginGraphql, log),
     },
+    actionsSheet: instance.pluginActionsSheet,
   });
   instance.pluginActivation = createPluginActivationState();
 
