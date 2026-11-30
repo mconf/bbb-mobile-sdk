@@ -10,7 +10,19 @@ export interface HostLogRecord {
 
 export type HostLog = (level: HostLogLevel, record: HostLogRecord, message: string) => void;
 
-export const errorInfo = (error: unknown): Record<string, unknown> => ({
-  errorName: error instanceof Error ? error.name : typeof error,
-  errorMessage: error instanceof Error ? error.message : String(error),
-});
+// A plugin can throw anything, even a value whose name, message or string form throws. A
+// field that cannot be read gives the value's type instead.
+export const errorInfo = (error: unknown): Record<string, unknown> => {
+  const read = (field: () => unknown): string => {
+    try {
+      const value = field();
+      return typeof value === 'string' ? value : String(value);
+    } catch {
+      return typeof error;
+    }
+  };
+  return {
+    errorName: read(() => (error instanceof Error ? error.name : typeof error)),
+    errorMessage: read(() => (error instanceof Error ? error.message : error)),
+  };
+};
