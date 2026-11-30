@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useMutation } from '@apollo/client';
 import ActivitySignQueries from '../components/custom-drawer/queries';
 import useCurrentUser from '../graphql/hooks/useCurrentUser';
+import logger from '../services/logger';
 
 // Answers the server's inactivity check on the user's behalf. akka-apps sets
 // inactivityWarningDisplay when it inspects this user and ejects them if no
@@ -15,7 +16,10 @@ export const ActivitySignProvider = () => {
   useEffect(() => {
     if (!inactivityWarningDisplay) return;
     dispatchSendActivitySign().catch((error) => {
-      console.warn('Failed to send activity sign', error);
+      logger.error({
+        logCode: 'activity_sign_failed',
+        extraInfo: { errorMessage: error?.message },
+      }, 'Failed to answer the inactivity check');
     });
   }, [inactivityWarningDisplay, dispatchSendActivitySign]);
 
