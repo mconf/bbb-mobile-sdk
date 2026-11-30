@@ -213,7 +213,9 @@ the active plugins' `Headless` parts while the user is logged in
 `usePluginSettings` reads the client settings through `getMeetingSettings`. Their
 `useUsersBasicInfo`, custom subscriptions, mutations and data channels use `pluginGraphql`:
 `DrawerNavigator` gives it the Apollo client (`src/plugins/use-plugin-graphql.js`), and
-`use-join-meeting.js` reports when the socket opens and closes. React reads the instance through
+`use-join-meeting.js` reports when the socket opens and closes. Their actions sheet items go to
+`pluginActionsSheet` (`src/plugins/actions-sheet.ts`): the actions sheet draws them as rows, and the
+`plugin_selector` modal profile draws a row's option list. React reads the instance through
 `useAppInstance()` / `useLiveKitRoom()` /
 `useMediaManagers()`; managers/bridges receive it by constructor; Redux
 listener effects reach it as `listenerApi.extra`. **Never create a module-level

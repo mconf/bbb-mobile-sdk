@@ -10,6 +10,8 @@ import RecordStatusModal from '../record/modals/record-status-modal';
 import CantScreenshareModal from '../screenshare/modals/cant-screenshare';
 import ScreenshareFailedModal from '../screenshare/modals/screenshare-failed';
 import NotImplementedModal from './not-implemented';
+import PluginSelectorModal from '../plugin-selector';
+import { PLUGIN_SELECTOR_PROFILE } from '../../plugins/app-actions-sheet';
 
 const MODAL_COMPONENTS = {
   pick_random_user: PickRandomUserModal,
@@ -23,6 +25,7 @@ const MODAL_COMPONENTS = {
   poll_published: PublishedPollModal,
   record_controls: RecordControlsModal,
   record_status: RecordStatusModal,
+  [PLUGIN_SELECTOR_PROFILE]: PluginSelectorModal,
 };
 
 const ModalControllerComponent = () => {
