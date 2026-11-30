@@ -5,6 +5,7 @@ import { createCustomSubscriptions } from '../../../src/plugins/custom-subscript
 import { DATA_CHANNEL_READS, DATA_CHANNEL_WRITES } from '../../../src/plugins/data-channels';
 import { USERS_BASIC_INFO_QUERY } from '../../../src/plugins/users-basic-info';
 import { createPluginLocaleState } from '../../../src/plugins/locale';
+import { createPluginActionsSheetState } from '../../../src/plugins/actions-sheet';
 import type { HostLog, HostLogLevel } from '../../../src/plugins/log';
 import { createFakeTransport } from './fake-transport';
 import {
@@ -37,6 +38,14 @@ describeHostConformance('SDK host', (): HostHarness => {
   state.setConnected(true);
   const locale = createPluginLocaleState('en');
   let clientSettings: unknown = { public: { plugins: [] } };
+  // The actions sheet is never opened: a list opens on its own, as with the sheet closed.
+  const openedSelectors: string[] = [];
+  const actionsSheet = createPluginActionsSheetState(log, {
+    openList: ({ pluginName, itemId }) => {
+      if (pluginName === 'ConformancePlugin') openedSelectors.push(itemId);
+      return true;
+    },
+  });
   const hosts = new Map<string, MobilePluginHost>();
   const plugin = (name: string) => definePlugin({
     name,
@@ -49,6 +58,7 @@ describeHostConformance('SDK host', (): HostHarness => {
     graphql: { state, subscriptions: createCustomSubscriptions(state, log) },
     useLocale: locale.useLocale,
     getClientSettings: () => clientSettings,
+    actionsSheet,
   });
   const host = hosts.get('ConformancePlugin');
   const other = hosts.get('OtherPlugin');
@@ -104,8 +114,16 @@ describeHostConformance('SDK host', (): HostHarness => {
       };
     },
     subscriptionTotal: () => fake.subscribed.length,
+    actionsSheetItems: () => actionsSheet.get()
+      .filter((row) => row.pluginName === 'ConformancePlugin')
+      .map((row) => row.item),
+    openedSelectors: () => [...openedSelectors],
+    logCount: () => count('debug', 'info', 'warn', 'error'),
   };
-}, ['identity', 'users', 'locale', 'settings', 'logger', 'custom subscription', 'custom mutation', 'data channel']);
+}, [
+  'identity', 'users', 'locale', 'settings', 'logger', 'custom subscription', 'custom mutation', 'data channel',
+  'actions sheet',
+]);
 
 describeLoaderConformance('SDK host', (): LoaderHarness => {
   const { log, count } = recorder();

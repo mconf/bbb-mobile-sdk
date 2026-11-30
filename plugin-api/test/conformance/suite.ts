@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   HOST_API_VERSION,
   definePlugin,
+  type ActionsSheetItem,
   type DataChannelEntry,
   type DataChannelMode,
   type DialogAction,
@@ -78,6 +79,15 @@ export interface HostHarness {
   setJoinSettings?(settings: unknown): void;
   /** How many subscriptions the host has started, for any query. */
   subscriptionTotal?(): number;
+  /** The actions sheet items the host keeps for the plugin, in order. */
+  actionsSheetItems?(): readonly ActionsSheetItem[];
+  /**
+   * The id of each selector list the host opened for the plugin, oldest first. The actions
+   * sheet is closed throughout a case.
+   */
+  openedSelectors?(): readonly string[];
+  /** How many records, at any level, the plugin's host has logged. */
+  logCount?(): number;
 }
 
 /** A data-channel write the host sent to the server. */
@@ -570,9 +580,48 @@ export function describeHostConformance(
     });
 
     group('actions sheet', () => {
-      it.todo('keeps the first item with an id, and logs and drops each later item with that id');
-      it.todo('opens a selector even when the actions sheet is closed');
-      it.todo('logs and ignores openSelector for an id with no selector item, or a pending one');
+      const item = (id: string, label: string, pending?: boolean): ActionsSheetItem => ({
+        type: 'selector',
+        id,
+        icon: 'translate',
+        label,
+        value: 'a',
+        options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }],
+        pending,
+        onChange: () => {},
+      });
+
+      testCase('keeps the first item with an id, and logs and drops each later item with that id', () => {
+        const harness = createHarness();
+        const logs = member(harness, 'logCount');
+        harness.host.setActionsSheetItems([item('x', 'First'), item('y', 'Other')]);
+        const before = logs();
+        harness.host.setActionsSheetItems([
+          item('x', 'First'), item('y', 'Other'), item('x', 'Second'), item('x', 'Third'),
+        ]);
+        expect(member(harness, 'actionsSheetItems')().map((kept) => kept.label)).toEqual(['First', 'Other']);
+        expect(logs()).toBeGreaterThanOrEqual(before + 2);
+      });
+
+      testCase('opens a selector even when the actions sheet is closed', () => {
+        const harness = createHarness();
+        harness.host.setActionsSheetItems([item('x', 'Item')]);
+        harness.host.openSelector('x');
+        expect(member(harness, 'openedSelectors')()).toEqual(['x']);
+      });
+
+      testCase('logs and ignores openSelector for an id with no selector item, or a pending one', () => {
+        const harness = createHarness();
+        const logs = member(harness, 'logCount');
+        harness.host.setActionsSheetItems([item('x', 'Item'), item('busy', 'Busy', true)]);
+        const before = logs();
+        harness.host.openSelector('missing');
+        const afterMissing = logs();
+        harness.host.openSelector('busy');
+        expect(member(harness, 'openedSelectors')()).toEqual([]);
+        expect(afterMissing).toBeGreaterThan(before);
+        expect(logs()).toBeGreaterThan(afterMissing);
+      });
     });
 
     group('dialogs', () => {

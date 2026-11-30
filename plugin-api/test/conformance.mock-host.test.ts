@@ -3,6 +3,7 @@ import { CONFORMANCE_GROUPS, describeHostConformance } from './conformance/suite
 import { MOCK_SKIPS } from './conformance/mock-skips.js';
 import { mockChannelMembers } from './conformance/mock-channel-members.js';
 import { mockReadMembers } from './conformance/mock-read-members.js';
+import { mockActionsSheetMembers } from './conformance/mock-actions-sheet-members.js';
 
 describeHostConformance('mock host', () => {
   const { host, controller } = createMockHost();
@@ -19,5 +20,6 @@ describeHostConformance('mock host', () => {
     otherPluginHost: () => createMockHost().host,
     ...mockChannelMembers(controller),
     ...mockReadMembers(controller),
+    ...mockActionsSheetMembers(controller),
   };
 }, CONFORMANCE_GROUPS, MOCK_SKIPS);
