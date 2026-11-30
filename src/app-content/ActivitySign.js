@@ -1,36 +1,23 @@
-import { createContext, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useMutation } from '@apollo/client';
-import * as SecureStore from 'expo-secure-store';
 import ActivitySignQueries from '../components/custom-drawer/queries';
+import useCurrentUser from '../graphql/hooks/useCurrentUser';
 
-const ActivitySignContext = createContext();
-
-export const ActivitySignProvider = ({ children }) => {
+// Answers the server's inactivity check on the user's behalf. akka-apps sets
+// inactivityWarningDisplay when it inspects this user and ejects them if no
+// activity sign arrives within inactivityWarningTimeoutSecs. The web client
+// shows a modal at this point; the app answers it automatically.
+export const ActivitySignProvider = () => {
   const [dispatchSendActivitySign] = useMutation(ActivitySignQueries.USER_SEND_ACTIVITY_SIGN);
+  const { data: currentUserData } = useCurrentUser();
+  const inactivityWarningDisplay = currentUserData?.user_current[0]?.inactivityWarningDisplay;
 
   useEffect(() => {
-    const intervalTime = 20 * 60 * 1000;
+    if (!inactivityWarningDisplay) return;
+    dispatchSendActivitySign().catch((error) => {
+      console.warn('Failed to send activity sign', error);
+    });
+  }, [inactivityWarningDisplay, dispatchSendActivitySign]);
 
-    const executeMutation = async () => {
-      await dispatchSendActivitySign();
-      await SecureStore.setItemAsync('lastExecution', Date.now().toString());
-    };
-
-    const startTimer = async () => {
-      const lastExecution = await SecureStore.getItemAsync('lastExecution');
-      const now = Date.now();
-      const timeSinceLastExecution = lastExecution ? now - Number(lastExecution) : intervalTime;
-
-      if (timeSinceLastExecution >= intervalTime) {
-        await executeMutation();
-      }
-
-      const interval = setInterval(executeMutation, intervalTime - (timeSinceLastExecution % intervalTime));
-      return () => clearInterval(interval);
-    };
-
-    startTimer();
-  }, [dispatchSendActivitySign]);
-
-  return <ActivitySignContext.Provider value={{}}>{children}</ActivitySignContext.Provider>;
+  return null;
 };
