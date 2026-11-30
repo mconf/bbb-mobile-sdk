@@ -6,6 +6,7 @@ import type {
   MobilePluginHost,
   PluginLogger,
 } from '@mconf/bbb-mobile-plugin-api';
+import type { PluginActionsSheetState } from './actions-sheet';
 import { createCustomMutations } from './custom-mutations';
 import { createDataChannels } from './data-channels';
 import { createUsePluginSettings } from './plugin-settings';
@@ -42,6 +43,7 @@ export interface PluginHostServices {
   getClientSettings?: () => unknown;
   useLocale?: () => string;
   graphql?: { state: PluginGraphqlState; subscriptions: CustomSubscriptions };
+  actionsSheet?: PluginActionsSheetState;
 }
 
 // The host object one plugin gets in create(). Members past its identity, its
@@ -50,9 +52,10 @@ export function createPluginHost(
   definition: MobilePluginDefinition,
   log: HostLog,
   {
-    useCapabilities, useCurrentUser, getClientSettings, useLocale, graphql,
+    useCapabilities, useCurrentUser, getClientSettings, useLocale, graphql, actionsSheet,
   }: PluginHostServices = {},
 ): MobilePluginHost {
+  const actionsSheetMembers = actionsSheet?.membersFor(definition.name);
   return {
     hostApiVersion: HOST_API_VERSION,
     pluginName: definition.name,
@@ -74,8 +77,8 @@ export function createPluginHost(
       : notAvailable('usePluginSettings'),
     useLocale: useLocale ?? notAvailable('useLocale'),
     useCapabilities: useCapabilities ?? notAvailable('useCapabilities'),
-    setActionsSheetItems: notAvailable('setActionsSheetItems'),
-    openSelector: notAvailable('openSelector'),
+    setActionsSheetItems: actionsSheetMembers?.setActionsSheetItems ?? notAvailable('setActionsSheetItems'),
+    openSelector: actionsSheetMembers?.openSelector ?? notAvailable('openSelector'),
     dialogs: {
       confirm: notAvailable('dialogs.confirm'),
       info: notAvailable('dialogs.info'),
