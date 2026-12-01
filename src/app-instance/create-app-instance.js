@@ -15,6 +15,7 @@ import { createIceServerCache } from '../services/webrtc/fetch-ice-servers';
 import { createPluginRegistry } from '../plugins/registry';
 import { createPluginHostLog } from '../plugins/app-log';
 import { createAppActionsSheet } from '../plugins/app-actions-sheet';
+import { connectAppNotices, createAppNotices } from '../plugins/app-notices';
 import { createPluginActivationState } from '../plugins/activation-state';
 import { createPluginCapabilitiesState } from '../plugins/capabilities';
 import { createPluginCurrentUserState } from '../plugins/current-user';
@@ -66,6 +67,8 @@ export const createAppInstance = ({ isBreakout = false, plugins = undefined } = 
   instance.pluginGraphql = createPluginGraphqlState();
   const log = instance.pluginHostLog.write;
   instance.pluginActionsSheet = createAppActionsSheet(instance, log);
+  // A breakout loads no plugins, so it has no plugin notices.
+  instance.pluginNotices = isBreakout ? undefined : createAppNotices(instance, log);
   instance.plugins = createPluginRegistry(plugins, {
     isBreakout,
     log,
@@ -78,8 +81,12 @@ export const createAppInstance = ({ isBreakout = false, plugins = undefined } = 
       subscriptions: createCustomSubscriptions(instance.pluginGraphql, log),
     },
     actionsSheet: instance.pluginActionsSheet,
+    notices: instance.pluginNotices,
   });
   instance.pluginActivation = createPluginActivationState();
+  const stopPluginNotices = instance.pluginNotices
+    ? connectAppNotices(instance, instance.pluginNotices, log)
+    : () => {};
 
   instance.audioJoinGuard = { inFlight: null };
   instance.invalidateInFlightAudioJoin = () => {
@@ -94,6 +101,8 @@ export const createAppInstance = ({ isBreakout = false, plugins = undefined } = 
     if (instance.disposed) return Promise.resolve();
 
     instance.disposed = true;
+    stopPluginNotices();
+    instance.pluginNotices?.dispose();
     instance.pluginHostLog.dispose();
 
     return instance.disconnectLiveKit({ final: true });
