@@ -12,6 +12,7 @@ import type { PluginCurrentUserState } from '../plugins/current-user';
 import type { PluginLocaleState } from '../plugins/locale';
 import type { PluginGraphqlState } from '../plugins/graphql-state';
 import type { PluginActionsSheetState } from '../plugins/actions-sheet';
+import type { PluginNoticesState } from '../plugins/notices';
 
 // One AppInstance exists per mounted root `App` (App.js). It owns everything
 // that used to be a module-level singleton, so that a breakout room (a second
@@ -76,6 +77,9 @@ export interface AppInstance {
   pluginGraphql: PluginGraphqlState;
   // Their actions sheet items, and the selector lists they open (src/plugins/actions-sheet.ts)
   pluginActionsSheet: PluginActionsSheetState;
+  // Their notices, which PluginNoticeBar draws while the app shows none of its own
+  // (src/plugins/notices.ts). Not in a breakout.
+  pluginNotices?: PluginNoticesState;
   pluginHostLog: DeferredLog;
 
   dispose: () => Promise<void>;

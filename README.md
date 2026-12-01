@@ -212,6 +212,38 @@ opens the item's options in a modal list.
   if the option differs from the one the row had before it turned pending. A row's first
   selected option is not announced.
 
+A plugin shows a notice with `notify`. The SDK draws it in a bar of the same look as the app's
+notification bar, with the plugin's own text, which is never translated.
+
+- A plugin notice never takes the place of one of the app's notices. It waits while the app
+  shows a notice, and shows once the bar has been free for half a second. That wait applies to
+  every notice, even on a bar that was already free.
+- An app notice that arrives while a plugin notice shows takes the bar at once. The plugin
+  notice comes back afterwards, for the time it had left, and at least 1 second.
+- Plugin notices show one at a time, oldest first, whichever plugin raised them. They show
+  only in the meeting, outside a breakout room, and for an active plugin. While the user is in
+  a breakout room, the main room's notices wait for the user to come back.
+- A notice stays 5 seconds, as the app's own toasts do. A `sticky` notice stays until the user
+  presses its close button. An `error` notice shows an alert icon before its text. The bar
+  shows at most 4 lines of text.
+- Screen readers announce a notice once, the first time it shows, with its full text. An
+  `error` notice is announced with the app's word for "Error" before the text.
+- The SDK logs and ignores a notice that is not an object or has no message text
+  (`plugin_host_notice_invalid`). It shows an unknown `level` as `info`, and treats a `sticky`
+  that is not a boolean as `false`; both are logged with the same code. The logs carry the
+  message's type and length, never its text.
+- A notice equal to one of the same plugin's notices waiting or showing adds nothing, and does
+  not restart its time. The web client restarts it instead; here, one notice at a time holds
+  the bar, so a repeated notice could hold it for good.
+- A plugin may have 10 notices waiting, besides one taken off the bar to come back. A further
+  one drops the plugin's oldest waiting notice that is neither sticky nor already shown, or
+  else is dropped itself. Each outcome is logged (`plugin_host_notice_queue_full`), again when
+  a call meets the other one. As for the actions sheet, a problem is logged only on the
+  first of a run of calls that have it.
+- Without a log, the SDK drops every notice, shown or waiting, of a plugin that is not active,
+  and every notice when the user leaves the meeting.
+- `notify` never throws. A failure inside it is logged (`plugin_host_notice_failed`).
+
 ## Breakout rooms
 
 Breakout rooms are handled by this same package: a breakout is the root `App`

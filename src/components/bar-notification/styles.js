@@ -29,6 +29,10 @@ const TextContainer = styled.View`
   flex-shrink: 1;
 `;
 
+const NoticeIcon = styled.View`
+  padding: 0px 0px 0px 12px;
+`;
+
 const DismissButton = styled(IconButtonComponent)`
   margin: 0px 4px 0px 0px;
 `;
@@ -44,5 +48,6 @@ export default {
   NotificationContainer,
   TextContainer,
   Text,
+  NoticeIcon,
   DismissButton,
 };

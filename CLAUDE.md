@@ -215,7 +215,10 @@ the active plugins' `Headless` parts while the user is logged in
 `DrawerNavigator` gives it the Apollo client (`src/plugins/use-plugin-graphql.js`), and
 `use-join-meeting.js` reports when the socket opens and closes. Their actions sheet items go to
 `pluginActionsSheet` (`src/plugins/actions-sheet.ts`): the actions sheet draws them as rows, and the
-`plugin_selector` modal profile draws a row's option list. React reads the instance through
+`plugin_selector` modal profile draws a row's option list. Their notices go to `pluginNotices`
+(`src/plugins/notices.ts`), main room only: `PluginNoticeBar`, next to `NotificationBar` in
+`ScreenWrapper`, draws them while the app's own bar is free. `src/plugins/app-notices.js` builds
+`pluginNotices` and feeds it the Redux state and the plugin activation. React reads the instance through
 `useAppInstance()` / `useLiveKitRoom()` /
 `useMediaManagers()`; managers/bridges receive it by constructor; Redux
 listener effects reach it as `listenerApi.extra`. **Never create a module-level

@@ -6,6 +6,7 @@ import { trigDetailedInfo } from '../../store/redux/slices/wide-app/layout';
 import DraggableCamera from '../draggable-camera';
 import BottomSheetChat from '../chat/bottom-sheet-chat';
 import NotificationBar from '../bar-notification';
+import PluginNoticeBar from '../bar-notification/plugin-notice';
 import BottomSheetActionsBar from '../actions-bar/bottom-sheet-actions-bar';
 import ModalControllerComponent from '../modal';
 import DebugWindow from '../debug-window';
@@ -54,6 +55,7 @@ const ScreenWrapper = ({ children, renderWithView, alwaysOpen }) => {
       )}
       {/* After the sheets: their containers fill the screen, so an earlier sibling gets no taps */}
       <NotificationBar />
+      <PluginNoticeBar />
       <DebugWindow />
     </>
   );
