@@ -88,6 +88,14 @@ export interface HostHarness {
   openedSelectors?(): readonly string[];
   /** How many records, at any level, the plugin's host has logged. */
   logCount?(): number;
+  /** Tells the host that an app notice is on screen, until {@link hideAppNotice}. */
+  showAppNotice?(): void;
+  /** Tells the host that the app notice {@link showAppNotice} reported is gone. */
+  hideAppNotice?(): void;
+  /** The text of each plugin notice the host would draw now, of any plugin. */
+  noticeTexts?(): readonly string[];
+  /** Lets the time pass that the host waits for a free bar before it shows a notice. */
+  settleNotices?(): void;
 }
 
 /** A data-channel write the host sent to the server. */
@@ -704,7 +712,25 @@ export function describeHostConformance(
     });
 
     group('notices', () => {
-      it.todo('shows a plugin notice after an app notice, never in its place');
+      testCase('shows a plugin notice after an app notice, never in its place', () => {
+        const harness = createHarness();
+        const showAppNotice = member(harness, 'showAppNotice');
+        const hideAppNotice = member(harness, 'hideAppNotice');
+        const noticeTexts = member(harness, 'noticeTexts');
+        const settleNotices = member(harness, 'settleNotices');
+
+        showAppNotice();
+        harness.host.notify({ message: 'Plugin notice' });
+        settleNotices();
+        expect(noticeTexts()).toEqual([]);
+
+        hideAppNotice();
+        settleNotices();
+        expect(noticeTexts()).toEqual(['Plugin notice']);
+
+        showAppNotice();
+        expect(noticeTexts()).toEqual([]);
+      });
     });
 
     group('logger', () => {

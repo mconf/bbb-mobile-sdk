@@ -7,6 +7,7 @@ import type {
   PluginLogger,
 } from '@mconf/bbb-mobile-plugin-api';
 import type { PluginActionsSheetState } from './actions-sheet';
+import type { PluginNoticesState } from './notices';
 import { createCustomMutations } from './custom-mutations';
 import { createDataChannels } from './data-channels';
 import { createUsePluginSettings } from './plugin-settings';
@@ -44,6 +45,7 @@ export interface PluginHostServices {
   useLocale?: () => string;
   graphql?: { state: PluginGraphqlState; subscriptions: CustomSubscriptions };
   actionsSheet?: PluginActionsSheetState;
+  notices?: PluginNoticesState;
 }
 
 // The host object one plugin gets in create(). Members past its identity, its
@@ -52,7 +54,7 @@ export function createPluginHost(
   definition: MobilePluginDefinition,
   log: HostLog,
   {
-    useCapabilities, useCurrentUser, getClientSettings, useLocale, graphql, actionsSheet,
+    useCapabilities, useCurrentUser, getClientSettings, useLocale, graphql, actionsSheet, notices,
   }: PluginHostServices = {},
 ): MobilePluginHost {
   const actionsSheetMembers = actionsSheet?.membersFor(definition.name);
@@ -84,7 +86,7 @@ export function createPluginHost(
       info: notAvailable('dialogs.info'),
       close: notAvailable('dialogs.close'),
     },
-    notify: notAvailable('notify'),
+    notify: notices?.notifyFor(definition.name) ?? notAvailable('notify'),
     logger: createPluginLogger(definition.name, log),
   };
 }
