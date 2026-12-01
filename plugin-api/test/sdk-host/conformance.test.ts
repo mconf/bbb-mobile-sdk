@@ -6,8 +6,10 @@ import { DATA_CHANNEL_READS, DATA_CHANNEL_WRITES } from '../../../src/plugins/da
 import { USERS_BASIC_INFO_QUERY } from '../../../src/plugins/users-basic-info';
 import { createPluginLocaleState } from '../../../src/plugins/locale';
 import { createPluginActionsSheetState } from '../../../src/plugins/actions-sheet';
+import { NOTICE_SETTLE_MS, createPluginNoticesState } from '../../../src/plugins/notices';
 import type { HostLog, HostLogLevel } from '../../../src/plugins/log';
 import { createFakeTransport } from './fake-transport';
+import { createManualScheduler } from './manual-scheduler';
 import {
   describeHostConformance,
   describeLoaderConformance,
@@ -46,6 +48,15 @@ describeHostConformance('SDK host', (): HostHarness => {
       return true;
     },
   });
+  // One bar mounted, the user in the meeting and both plugins active, so a notice waits
+  // only for the app's own.
+  const clock = createManualScheduler();
+  const notices = createPluginNoticesState(log, {
+    scheduler: clock.scheduler,
+    getActivation: () => ({ settled: true, active: [{ name: 'ConformancePlugin' }, { name: 'OtherPlugin' }] }),
+  });
+  notices.setAppState({ busy: false, loggedIn: true });
+  notices.mountBar();
   const hosts = new Map<string, MobilePluginHost>();
   const plugin = (name: string) => definePlugin({
     name,
@@ -59,6 +70,7 @@ describeHostConformance('SDK host', (): HostHarness => {
     useLocale: locale.useLocale,
     getClientSettings: () => clientSettings,
     actionsSheet,
+    notices,
   });
   const host = hosts.get('ConformancePlugin');
   const other = hosts.get('OtherPlugin');
@@ -119,10 +131,17 @@ describeHostConformance('SDK host', (): HostHarness => {
       .map((row) => row.item),
     openedSelectors: () => [...openedSelectors],
     logCount: () => count('debug', 'info', 'warn', 'error'),
+    showAppNotice: () => notices.setAppState({ busy: true, loggedIn: true }),
+    hideAppNotice: () => notices.setAppState({ busy: false, loggedIn: true }),
+    noticeTexts: () => {
+      const shown = notices.get();
+      return shown ? [shown.message] : [];
+    },
+    settleNotices: () => clock.advance(NOTICE_SETTLE_MS),
   };
 }, [
   'identity', 'users', 'locale', 'settings', 'logger', 'custom subscription', 'custom mutation', 'data channel',
-  'actions sheet',
+  'actions sheet', 'notices',
 ]);
 
 describeLoaderConformance('SDK host', (): LoaderHarness => {

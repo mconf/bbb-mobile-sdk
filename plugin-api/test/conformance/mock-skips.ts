@@ -1,6 +1,6 @@
 // The cases the mock host skips; its TSDoc lists why. It returns the locale as set, a
 // custom subscription's result by query text alone, and data-channel entries as set,
-// unsorted, in every mode. It is ready from the first render.
+// unsorted, in every mode. It is ready from the first render. It has no app notices.
 export const MOCK_SKIPS: readonly string[] = [
   'turns an app language written with an underscore (pt_BR) into a BCP 47 tag (pt-BR)',
   'returns the previous result, then loading with no data, then the new data after its arguments change',
@@ -14,4 +14,5 @@ export const MOCK_SKIPS: readonly string[] = [
   'delivers nothing for a delete that leaves entries in the channel, in the new-items mode',
   'delivers an empty list on a reset, or when deletes empty the channel, in the latest-item and new-items modes',
   "shares one reader among the hooks of a plugin that read one channel, sub-channel and mode: a later hook gets the last delivery and the first hook's subscribe time",
+  'shows a plugin notice after an app notice, never in its place',
 ];
