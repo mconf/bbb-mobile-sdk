@@ -3,17 +3,15 @@ import { forwardRef, useImperativeHandle, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import useCurrentUser from '../../graphql/hooks/useCurrentUser';
 import logger from '../../services/logger';
-import WebViewPlayer from './players/webview';
 import YouTubePlayer from './players/youtube';
-import EduplayPlayer, { canPlay as canPlayEduplay } from './players/eduplay';
+import EduplayPlayer from './players/eduplay';
 import { EXTERNAL_VIDEO_SUBSCRIPTION } from './queries';
 import Styled from './styles';
-
-const YOUTUBE_REGEX = /youtube\.com|youtu\.be/;
+import { canPlayEduplay, canPlayYouTube } from './utils';
 
 const getPlayerType = (url) => {
   if (!url) return 'unknown';
-  if (YOUTUBE_REGEX.test(url)) return 'youtube';
+  if (canPlayYouTube(url)) return 'youtube';
   if (canPlayEduplay(url)) return 'eduplay';
   // if (/vimeo\.com/.test(url)) return 'vimeo';
   // if (/twitch\.tv/.test(url)) return 'twitch';
@@ -22,23 +20,10 @@ const getPlayerType = (url) => {
   return 'unknown';
 };
 
-// Same formula as mconf-live's `calculateCurrentTime`: while paused the
-// position is exactly what the presenter last reported; while playing it is
-// that position plus the wall-clock time elapsed since the last update.
-const calculateCurrentTime = (externalVideo) => {
-  const playerCurrentTime = externalVideo?.playerCurrentTime ?? 0;
-  const updatedAt = new Date(externalVideo?.updatedAt ?? Date.now()).getTime();
-  const isPaused = !externalVideo?.playerPlaying;
-
-  if (isPaused) return playerCurrentTime;
-
-  return playerCurrentTime + (Date.now() - updatedAt) / 1000;
-};
-
 const ExternalVideo = forwardRef(({ url }, ref) => {
   const playerRef = useRef();
   const { t } = useTranslation();
-  const { data: currentUserData } = useCurrentUser();
+  const { data: currentUserData, loading: currentUserLoading } = useCurrentUser();
 
   const { data: externalVideoData } = useSubscription(EXTERNAL_VIDEO_SUBSCRIPTION, {
     onError: (error) => {
@@ -50,9 +35,11 @@ const ExternalVideo = forwardRef(({ url }, ref) => {
   });
 
   const externalVideo = externalVideoData?.meeting?.[0]?.externalVideo;
-  const playing = externalVideo?.playerPlaying ?? false;
-  const effectivePlayerCurrentTime = calculateCurrentTime(externalVideo);
-  const isPresenter = currentUserData?.isPresenter || false;
+  const playing = externalVideo?.playerPlaying;
+  const playerCurrentTime = externalVideo?.playerCurrentTime;
+  const playerPlaybackRate = externalVideo?.playerPlaybackRate;
+  const updatedAt = externalVideo?.updatedAt;
+  const isPresenter = Boolean(currentUserData?.user_current?.[0]?.presenter);
   const type = getPlayerType(url);
 
   useImperativeHandle(ref, () => ({
@@ -61,13 +48,19 @@ const ExternalVideo = forwardRef(({ url }, ref) => {
     pause: () => playerRef.current?.pause?.(),
   }));
 
+  if (currentUserLoading && !currentUserData) {
+    return null;
+  }
+
   if (type === 'youtube') {
     return (
       <YouTubePlayer
         ref={playerRef}
         url={url}
         playing={playing}
-        playerCurrentTime={effectivePlayerCurrentTime}
+        playerCurrentTime={playerCurrentTime}
+        playerPlaybackRate={playerPlaybackRate}
+        updatedAt={updatedAt}
         isPresenter={isPresenter}
       />
     );
@@ -79,34 +72,20 @@ const ExternalVideo = forwardRef(({ url }, ref) => {
         ref={playerRef}
         url={url}
         playing={playing}
-        playerCurrentTime={effectivePlayerCurrentTime}
+        playerCurrentTime={playerCurrentTime}
+        playerPlaybackRate={playerPlaybackRate}
+        updatedAt={updatedAt}
         isPresenter={isPresenter}
       />
     );
   }
 
-  if (type === 'unknown') {
-    return (
-      <Styled.Container>
-        <Styled.Card>
-          <Styled.Text>{t('app.externalVideo.unsupported')}</Styled.Text>
-        </Styled.Card>
-      </Styled.Container>
-    );
-  }
-
-  const embedUrl = (() => {
-    if (type === 'vimeo') return url.replace('vimeo.com', 'player.vimeo.com/video');
-    if (type === 'dailymotion') return url.replace('dailymotion.com/video', 'dailymotion.com/embed/video');
-    if (type === 'twitch') return `https://player.twitch.tv/?channel=${url.split('/').pop()}&parent=localhost`;
-    return url;
-  })();
-
   return (
-    <WebViewPlayer
-      ref={playerRef}
-      url={embedUrl}
-    />
+    <Styled.Container>
+      <Styled.Card>
+        <Styled.Text>{t('app.externalVideo.unsupported')}</Styled.Text>
+      </Styled.Card>
+    </Styled.Container>
   );
 });
 
