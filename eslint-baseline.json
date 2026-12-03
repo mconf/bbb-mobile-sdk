@@ -4,10 +4,6 @@
     "import/newline-after-import": 1,
     "import/order": 1
   },
-  "src/app-content/ActivitySign.js": {
-    "max-len": 1,
-    "react/jsx-no-constructed-context-values": 1
-  },
   "src/app-instance/create-app-instance.js": {
     "import/extensions": 2
   },
