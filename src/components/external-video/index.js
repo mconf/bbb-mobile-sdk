@@ -1,40 +1,46 @@
 import { useSubscription } from '@apollo/client';
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { forwardRef, useImperativeHandle, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import useCurrentUser from '../../graphql/hooks/useCurrentUser';
-import WebViewPlayer from './players/webview';
+import logger from '../../services/logger';
 import YouTubePlayer from './players/youtube';
+import EduplayPlayer from './players/eduplay';
 import { EXTERNAL_VIDEO_SUBSCRIPTION } from './queries';
 import Styled from './styles';
+import { canPlayEduplay, canPlayYouTube } from './utils';
+
+const getPlayerType = (url) => {
+  if (!url) return 'unknown';
+  if (canPlayYouTube(url)) return 'youtube';
+  if (canPlayEduplay(url)) return 'eduplay';
+  // if (/vimeo\.com/.test(url)) return 'vimeo';
+  // if (/twitch\.tv/.test(url)) return 'twitch';
+  // if (/dailymotion\.com/.test(url)) return 'dailymotion';
+  // if (url.endsWith('.mp4') || url.endsWith('.m3u8')) return 'mp4';
+  return 'unknown';
+};
 
 const ExternalVideo = forwardRef(({ url }, ref) => {
   const playerRef = useRef();
   const { t } = useTranslation();
-  const { data: currentUserData } = useCurrentUser();
+  const { data: currentUserData, loading: currentUserLoading } = useCurrentUser();
 
-  const {
-    data: externalVideoData,
-    loading: externalVideoLoading,
-    error: externalVideoError,
-  } = useSubscription(EXTERNAL_VIDEO_SUBSCRIPTION);
+  const { data: externalVideoData } = useSubscription(EXTERNAL_VIDEO_SUBSCRIPTION, {
+    onError: (error) => {
+      logger.error({
+        logCode: 'external_video_subscription_error',
+        extraInfo: { errorMessage: error?.message },
+      }, 'External video subscription failed');
+    },
+  });
 
-  useEffect(() => {
-    if (!externalVideoLoading && externalVideoError) {
-      console.error("externalVideoError: ", externalVideoError);
-    }
-  }, [externalVideoData, externalVideoLoading, externalVideoError]);
-
-  const playing = externalVideoData?.meeting[0]?.externalVideo?.playerPlaying;
-  const playerCurrentTime = externalVideoData?.meeting[0]?.externalVideo?.playerCurrentTime;
-
-  const type = (() => {
-    if (/youtube\.com|youtu\.be/.test(url)) return 'youtube';
-    // if (/vimeo\.com/.test(url)) return 'vimeo';
-    // if (/twitch\.tv/.test(url)) return 'twitch';
-    // if (/dailymotion\.com/.test(url)) return 'dailymotion';
-    // if (url.endsWith('.mp4') || url.endsWith('.m3u8')) return 'mp4';
-    return 'unknown';
-  })();
+  const externalVideo = externalVideoData?.meeting?.[0]?.externalVideo;
+  const playing = externalVideo?.playerPlaying;
+  const playerCurrentTime = externalVideo?.playerCurrentTime;
+  const playerPlaybackRate = externalVideo?.playerPlaybackRate;
+  const updatedAt = externalVideo?.updatedAt;
+  const isPresenter = Boolean(currentUserData?.user_current?.[0]?.presenter);
+  const type = getPlayerType(url);
 
   useImperativeHandle(ref, () => ({
     seekTo: (sec) => playerRef.current?.seekTo?.(sec),
@@ -42,20 +48,9 @@ const ExternalVideo = forwardRef(({ url }, ref) => {
     pause: () => playerRef.current?.pause?.(),
   }));
 
-  const calculateEffectiveTime = () => {
-    const now = Date.now();
-    const startedAt = new Date(externalVideoData?.meeting[0]?.externalVideo?.startedSharingAt).getTime();
-    const updatedAt = new Date(externalVideoData?.meeting[0]?.externalVideo?.updatedAt).getTime();
-    const currentTime = externalVideoData?.meeting[0]?.externalVideo?.playerCurrentTime;
-
-    if (now - updatedAt < 1000) {
-      return currentTime;
-    }
-
-    return currentTime + (now - startedAt) / 1000;
-  };
-
-  const effectivePlayerCurrentTime = calculateEffectiveTime();
+  if (currentUserLoading && !currentUserData) {
+    return null;
+  }
 
   if (type === 'youtube') {
     return (
@@ -63,34 +58,34 @@ const ExternalVideo = forwardRef(({ url }, ref) => {
         ref={playerRef}
         url={url}
         playing={playing}
-        playerCurrentTime={effectivePlayerCurrentTime}
-        isPresenter={currentUserData?.isPresenter || false}
+        playerCurrentTime={playerCurrentTime}
+        playerPlaybackRate={playerPlaybackRate}
+        updatedAt={updatedAt}
+        isPresenter={isPresenter}
       />
     );
-  };
+  }
 
-  if (type === 'unknown') {
+  if (type === 'eduplay') {
     return (
-      <Styled.Container>
-        <Styled.Card>
-          <Styled.Text>{t("app.externalVideo.unsupported")}</Styled.Text>
-        </Styled.Card>
-      </Styled.Container>
+      <EduplayPlayer
+        ref={playerRef}
+        url={url}
+        playing={playing}
+        playerCurrentTime={playerCurrentTime}
+        playerPlaybackRate={playerPlaybackRate}
+        updatedAt={updatedAt}
+        isPresenter={isPresenter}
+      />
     );
-  };
-
-  const embedUrl = (() => {
-    if (type === 'vimeo') return url.replace('vimeo.com', 'player.vimeo.com/video');
-    if (type === 'dailymotion') return url.replace('dailymotion.com/video', 'dailymotion.com/embed/video');
-    if (type === 'twitch') return `https://player.twitch.tv/?channel=${url.split('/').pop()}&parent=localhost`;
-    return url;
-  })();
+  }
 
   return (
-    <WebViewPlayer
-      ref={playerRef}
-      url={embedUrl}
-    />
+    <Styled.Container>
+      <Styled.Card>
+        <Styled.Text>{t('app.externalVideo.unsupported')}</Styled.Text>
+      </Styled.Card>
+    </Styled.Container>
   );
 });
 
