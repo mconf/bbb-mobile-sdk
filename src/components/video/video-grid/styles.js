@@ -111,8 +111,52 @@ const Item = styled.View`
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-  }
+  },
 });
+
+// Phone landscape: presentation on the left, vertical column of tiles on the right
+const LandscapeContainer = styled.View`
+  flex: 1;
+  width: 100%;
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 4px;
+
+  ${({ isPresentationOpen }) => !isPresentationOpen
+  && `
+    justify-content: center;
+  `}
+`;
+
+// Area left of the tiles column
+const LandscapePresentationArea = styled.View`
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+
+  ${({ isPresentationOpen }) => !isPresentationOpen
+  && `
+    display: none;
+  `}
+`;
+
+const LandscapePresentation = styled.View`
+  flex: 1;
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+  background-color: #d0c4cb;
+`;
+
+const LandscapeTile = styled.View`
+  background-color: #d0c4cb;
+  align-items: center;
+  justify-content: center;
+  ${({ tileWidth, tileHeight }) => `
+    width: ${parseInt(tileWidth, 10)}px;
+    height: ${parseInt(tileHeight, 10)}px;
+  `}
+`;
 
 const ContainerViewItem = styled.View`
   display: flex;
@@ -210,6 +254,10 @@ export default {
   styles,
   Item,
   ContainerViewItem,
+  LandscapeContainer,
+  LandscapePresentationArea,
+  LandscapePresentation,
+  LandscapeTile,
   SessionAloneTitle,
   RenderSessionAlone,
   ContainerSessionAlone,

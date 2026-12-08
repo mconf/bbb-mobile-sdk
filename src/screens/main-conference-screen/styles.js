@@ -11,6 +11,11 @@ const ContainerView = styled.View`
   align-items: center;
   justify-content: space-around;
 
+  ${({ isPhoneLandscape }) => isPhoneLandscape
+    && `
+    justify-content: flex-start;
+  `}
+
   ${({ orientation }) => orientation === 'LANDSCAPE'
     && `
     flex-direction: row;
@@ -24,6 +29,14 @@ const TopIndicatorBar = styled.View`
   align-items: center;
   width: 100%;
   padding: 0 8px;
+
+  ${({ isPhoneLandscape }) => isPhoneLandscape
+    && `
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+  `}
 `;
 
 // grid
