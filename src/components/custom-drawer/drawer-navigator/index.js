@@ -1,9 +1,10 @@
 import { createDrawerNavigator } from '@react-navigation/drawer';
 import { useIsFocused } from '@react-navigation/native';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, BackHandler } from "react-native";
 import { useDispatch, useSelector } from 'react-redux';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Settings from '../../../../settings.json';
 import { ActivitySignProvider } from '../../../app-content/ActivitySign';
 import NotifeeController from '../../../app-content/notifee';
@@ -13,6 +14,7 @@ import useMeeting from '../../../graphql/hooks/useMeeting';
 import useUserCount from '../../../graphql/hooks/useUserCount';
 import useModalListener from '../../../hooks/listeners/use-modal-listener';
 import useAppState from '../../../hooks/use-app-state';
+import useDeviceLayout from '../../../hooks/use-device-layout';
 import BreakoutRoomScreen from '../../../screens/breakout-room-screen';
 import FullscreenWrapperScreen from '../../../screens/fullscreen-wrapper-screen';
 import InsideBreakoutRoomScreen from '../../../screens/inside-breakout-room-screen';
@@ -58,6 +60,18 @@ const DrawerNavigator = ({
   onLeaveSession, meetingUrl, navigation
 }) => {
   const appState = useAppState();
+  const { isPhoneLandscape } = useDeviceLayout();
+  const { top: topInset } = useSafeAreaInsets();
+  // Phone landscape: same header content, less vertical space around it
+  const screenOptions = useMemo(() => (isPhoneLandscape
+    ? {
+      ...Styled.ScreenOptions,
+      headerStyle: {
+        ...Styled.ScreenOptions.headerStyle,
+        height: topInset + Styled.LANDSCAPE_HEADER_HEIGHT,
+      },
+    }
+    : Styled.ScreenOptions), [isPhoneLandscape, topInset]);
   const { t } = useTranslation();
   const { data: meetingData } = useMeeting();
   const meetingName = meetingData?.meeting[0]?.name;
@@ -148,7 +162,7 @@ const DrawerNavigator = ({
             meetingUrl={meetingUrl}
           />
         )}
-        screenOptions={Styled.ScreenOptions}
+        screenOptions={screenOptions}
       >
         <Drawer.Screen
           name="Main"
