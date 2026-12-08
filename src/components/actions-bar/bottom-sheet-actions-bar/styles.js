@@ -52,6 +52,22 @@ const styles = StyleSheet.create({
   }
 });
 
+// Phone landscape: tighter sheet, same buttons
+const LANDSCAPE_SIDE_PADDING = 12;
+
+const landscapeStyles = StyleSheet.create({
+  handleStyle: {
+    paddingVertical: 6,
+  },
+  contentContainer: {
+    paddingVertical: 0,
+    paddingHorizontal: 0,
+  },
+  actionsBar: {
+    paddingBottom: 0,
+  },
+});
+
 const ControlsContainer = styled.View`
   padding: 22px 8px 0 8px;
   gap: 12px;
@@ -70,5 +86,7 @@ export default {
   insetFiller,
   styles,
   opacityStyles,
+  landscapeStyles,
+  LANDSCAPE_SIDE_PADDING,
   ControlsContainer
 };
