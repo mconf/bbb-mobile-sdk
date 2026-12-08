@@ -148,6 +148,25 @@ const LandscapePresentation = styled.View`
   background-color: #d0c4cb;
 `;
 
+// Presentation minimized: full-width row, its tiles share the width equally
+const LandscapeGridRow = styled.View`
+  flex-direction: row;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  ${({ rowHeight }) => `height: ${parseInt(rowHeight, 10)}px;`}
+`;
+
+// Shares the row width, or a fixed width (tiles of an unfilled extra row)
+const LandscapeGridTile = styled.View`
+  background-color: #d0c4cb;
+  align-items: center;
+  justify-content: center;
+  ${({ tileWidth }) => (tileWidth
+    ? `width: ${parseInt(tileWidth, 10)}px;`
+    : 'flex: 1;')}
+`;
+
 const LandscapeTile = styled.View`
   background-color: #d0c4cb;
   align-items: center;
@@ -258,6 +277,8 @@ export default {
   LandscapePresentationArea,
   LandscapePresentation,
   LandscapeTile,
+  LandscapeGridRow,
+  LandscapeGridTile,
   SessionAloneTitle,
   RenderSessionAlone,
   ContainerSessionAlone,
