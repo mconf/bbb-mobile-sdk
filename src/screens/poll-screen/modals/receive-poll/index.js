@@ -2,21 +2,30 @@ import { useMutation } from '@apollo/client';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ScrollView } from 'react-native';
 import { Modal } from 'react-native-paper';
 import { useDispatch, useSelector } from 'react-redux';
 import PrimaryButton from '../../../../components/buttons/primary-button';
 import Colors from '../../../../constants/colors';
 import useCurrentPoll from '../../../../graphql/hooks/useCurrentPoll';
 import useMeetingSettings from '../../../../graphql/local-states/useMeetingSettings';
+import useDeviceLayout from '../../../../hooks/use-device-layout';
 import { hide } from '../../../../store/redux/slices/wide-app/modal';
 import queries from '../../queries';
 import { POLL_TYPES, answerLabel } from '../../poll-types';
 import Styled from './styles';
 
 const DEFAULT_MAX_TYPED_ANSWER_LENGTH = 45;
+// The card never grows past this share of the screen height; longer polls
+// scroll inside it. The modal is drawn below the header, not over the whole
+// screen, so this leaves room for the header plus a margin.
+const MAX_HEIGHT_RATIO = 0.65;
+// Landscape: a centered card instead of one stretching edge to edge
+const LANDSCAPE_MAX_WIDTH = 520;
 
 const ReceivePollModal = () => {
   const { t } = useTranslation();
+  const { height, isLandscape } = useDeviceLayout();
   const dispatch = useDispatch();
   const modalCollection = useSelector((state) => state.modal);
   const activePollObject = modalCollection.extraInfo?.activePollData;
@@ -152,10 +161,22 @@ const ReceivePollModal = () => {
     <Modal
       visible={modalCollection.isShow}
       onDismiss={() => dispatch(hide())}
+      // Paper adds the top safe-area inset as a margin, which pushes the card
+      // down inside the (already short) landscape content area
+      style={isLandscape ? { marginTop: 0, marginBottom: 0 } : undefined}
     >
       <Styled.Container onPress={() => dispatch(hide())}>
-        <Styled.InsideContainer>
-          {renderMethod()}
+        <Styled.InsideContainer
+          style={[
+            { maxHeight: height * MAX_HEIGHT_RATIO },
+            isLandscape && {
+              width: '100%', maxWidth: LANDSCAPE_MAX_WIDTH, alignSelf: 'center',
+            },
+          ]}
+        >
+          <ScrollView keyboardShouldPersistTaps="handled">
+            {renderMethod()}
+          </ScrollView>
         </Styled.InsideContainer>
       </Styled.Container>
     </Modal>
