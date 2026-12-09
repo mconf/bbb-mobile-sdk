@@ -2,11 +2,13 @@ import React from 'react';
 import { Modal } from 'react-native-paper';
 import { useDispatch, useSelector } from 'react-redux';
 import PreviousPollCard from '../../previous-polls-screen/poll-card';
+import { useModalLandscapeStyle } from '../../../../components/modal/scroll-card';
 import { hide } from '../../../../store/redux/slices/wide-app/modal';
 import { isPresenter } from '../../../../store/redux/slices/current-user';
 import Styled from './styles';
 
 const PublishedPollModal = () => {
+  const modalStyle = useModalLandscapeStyle();
   const dispatch = useDispatch();
   const modalCollection = useSelector((state) => state.modal);
   const lastPublishedPoll = modalCollection.extraInfo.lastPublishedPoll;
@@ -19,6 +21,7 @@ const PublishedPollModal = () => {
 
   return (
     <Modal
+      style={modalStyle}
       visible={modalCollection.isShow}
       onDismiss={() => dispatch(hide())}
     >

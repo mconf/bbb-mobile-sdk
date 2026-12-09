@@ -3,20 +3,20 @@ import { useTranslation } from 'react-i18next';
 import { Modal } from 'react-native-paper';
 import { useDispatch, useSelector } from 'react-redux';
 import PrimaryButton from '../../../components/buttons/primary-button';
-import { useOrientation } from '../../../hooks/use-orientation';
+import { useModalLandscapeStyle } from '../../../components/modal/scroll-card';
 import { hide } from '../../../store/redux/slices/wide-app/modal';
 import Styled from './styles';
 
 const BreakoutInviteModal = () => {
+  const modalStyle = useModalLandscapeStyle();
   const modalCollection = useSelector((state) => state.modal);
 
   const navigation = useNavigation();
-  const orientation = useOrientation();
   const dispatch = useDispatch();
   const { t } = useTranslation();
 
   const renderNavigateToBreakoutListScreen = () => (
-    <Styled.Container orientation={orientation}>
+    <Styled.Container>
       <Styled.TitleModal>
         {t('mobileSdk.breakout.inviteModal.title')}
       </Styled.TitleModal>
@@ -60,6 +60,7 @@ const BreakoutInviteModal = () => {
 
   return (
     <Modal
+      style={modalStyle}
       visible={modalCollection.isShow}
       onDismiss={() => dispatch(hide())}
     >

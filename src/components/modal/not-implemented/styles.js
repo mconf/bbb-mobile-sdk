@@ -3,8 +3,10 @@ import styled from 'styled-components/native';
 import Colors from '../../../constants/colors';
 import Fonts from '../../../constants/fonts';
 import { Text } from '../../typography';
+import ModalScrollCard from '../scroll-card';
 
-const Container = styled.View`
+// Card that fits the screen (height cap + scroll, centered in landscape)
+const Container = styled(ModalScrollCard)`
   display: flex;
   flex-direction: column;
   background-color: ${Colors.white};

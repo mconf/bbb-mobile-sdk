@@ -1,15 +1,15 @@
 import { Modal } from 'react-native-paper';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
-import { useOrientation } from '../../../hooks/use-orientation';
+import { useModalLandscapeStyle } from '../../../components/modal/scroll-card';
 import { hide } from '../../../store/redux/slices/wide-app/modal';
 import useCurrentUser from '../../../graphql/hooks/useCurrentUser';
 import UserAvatar from '../../../components/user-avatar';
 import Styled from './styles';
 
 const PickRandomUserModal = () => {
+  const modalStyle = useModalLandscapeStyle();
   const modalCollection = useSelector((state) => state.modal);
-  const orientation = useOrientation();
   const dispatch = useDispatch();
   const { t } = useTranslation();
   const { data: currentUserData } = useCurrentUser();
@@ -25,7 +25,7 @@ const PickRandomUserModal = () => {
 
   const renderUserSelected = () => {
     return (
-      <Styled.Container orientation={orientation}>
+      <Styled.Container>
         <Styled.TitleModal>
           {isCurrentUserPicked
             ? t('app.pickRandomUser.modal.currentUserPicked')
@@ -46,6 +46,7 @@ const PickRandomUserModal = () => {
 
   return (
     <Modal
+      style={modalStyle}
       visible={modalCollection.isShow}
       onDismiss={() => dispatch(hide())}
     >

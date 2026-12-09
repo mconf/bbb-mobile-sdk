@@ -4,11 +4,13 @@ import { Modal } from 'react-native-paper';
 import { useDispatch, useSelector } from 'react-redux';
 import PrimaryButton from '../../../../components/buttons/primary-button';
 import { isModerator, selectCurrentUserId } from '../../../../store/redux/slices/current-user';
+import { useModalLandscapeStyle } from '../../../../components/modal/scroll-card';
 import { hide } from '../../../../store/redux/slices/wide-app/modal';
 import { assignPresenter } from './service';
 import Styled from './styles';
 
 const CantCreatePollModal = () => {
+  const modalStyle = useModalLandscapeStyle();
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const currentUserId = useSelector(selectCurrentUserId);
@@ -45,6 +47,7 @@ const CantCreatePollModal = () => {
 
   return (
     <Modal
+      style={modalStyle}
       visible={modalCollection.isShow}
       onDismiss={() => dispatch(hide())}
     >

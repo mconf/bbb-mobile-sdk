@@ -1,8 +1,10 @@
 import styled from 'styled-components/native';
 import Colors from '../../../constants/colors';
 import { Text } from '../../../components/typography';
+import ModalScrollCard from '../../../components/modal/scroll-card';
 
-const Container = styled.View`
+// Card that fits the screen (height cap + scroll, centered in landscape)
+const Container = styled(ModalScrollCard)`
   display: flex;
   flex-direction: column;
   background-color: ${Colors.white};
@@ -12,11 +14,6 @@ const Container = styled.View`
   border-radius: 12px;
   align-items: center;
   justify-content: center;
-
-  ${({ orientation }) => orientation === 'LANDSCAPE'
-    && `
-    margin: 0 200px;
-  `}
 `;
 
 const TitleModal = styled(Text)`

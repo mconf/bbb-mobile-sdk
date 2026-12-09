@@ -2,6 +2,7 @@ import styled from 'styled-components/native';
 import { ActivityIndicator, Button, IconButton } from 'react-native-paper';
 import Colors from '../../../../constants/colors';
 import { Text } from '../../../typography';
+import ModalScrollCard from '../../../modal/scroll-card';
 
 const ButtonCreate = styled(Button)`
 `;
@@ -32,7 +33,8 @@ const DeviceSelectorTitle = styled(Text)`
   color: ${Colors.lightGray400};
 `;
 
-const Container = styled.View`
+// Card that fits the screen (height cap + scroll, centered in landscape)
+const Container = styled(ModalScrollCard)`
   display: flex;
   flex-direction: column;
   background-color: ${Colors.white};

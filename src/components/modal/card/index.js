@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Modal, Checkbox } from 'react-native-paper';
 import { useDispatch, useSelector } from 'react-redux';
-import { useOrientation } from '../../../hooks/use-orientation';
+import { useModalLandscapeStyle } from '../scroll-card';
 import { hide } from '../../../store/redux/slices/wide-app/modal';
 import PrimaryButton from '../../buttons/primary-button';
 import Styled from './styles';
 
 const ModalCard = (props) => {
+  const modalStyle = useModalLandscapeStyle();
   const {
     title,
     alert,
@@ -20,7 +21,6 @@ const ModalCard = (props) => {
   } = props;
 
   const [checked, setChecked] = useState(false);
-  const orientation = useOrientation();
   const modalCollection = useSelector((state) => state.modal);
   const dispatch = useDispatch();
 
@@ -40,12 +40,13 @@ const ModalCard = (props) => {
 
   return (
     <Modal
+      style={modalStyle}
       visible={modalCollection.isShow}
       onDismiss={() => {
         dispatch(hide());
       }}
     >
-      <Styled.Container orientation={orientation}>
+      <Styled.Container>
         <Styled.Header>
           {alert && (
             <Styled.AlertIcon />

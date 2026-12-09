@@ -1,4 +1,5 @@
 import styled from 'styled-components/native';
+import ModalScrollCard from '../../../../components/modal/scroll-card';
 
 const Container = styled.Pressable`
   display: flex;
@@ -7,7 +8,8 @@ const Container = styled.Pressable`
   gap: 12px;
 `;
 
-const InsideContainer = styled.View`
+// Card that fits the screen (height cap + scroll, centered in landscape)
+const InsideContainer = styled(ModalScrollCard)`
   transform: scale(0.9);
 `;
 

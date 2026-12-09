@@ -6,6 +6,7 @@ import {
 import Icon from '@expo/vector-icons/MaterialIcons';
 import Colors from '../../../../constants/colors';
 import { Text } from '../../../typography';
+import ModalScrollCard from '../../../modal/scroll-card';
 
 const ModalContainer = styled(View)`
   justify-content: center;
@@ -25,7 +26,8 @@ const ModalBottom = styled(View)`
   align-items: flex-end;
 `;
 
-const ModalContent = styled(View)`
+// Card that fits the screen (height cap + scroll, centered in landscape)
+const ModalContent = styled(ModalScrollCard)`
   background-color: white;
   border-radius: 10px;
   padding: 24px;
