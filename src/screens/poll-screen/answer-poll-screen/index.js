@@ -6,13 +6,21 @@ import PrimaryButton from '../../../components/buttons/primary-button';
 import ScreenWrapper from '../../../components/screen-wrapper';
 import useCurrentPoll from '../../../graphql/hooks/useCurrentPoll';
 import useMeetingSettings from '../../../graphql/local-states/useMeetingSettings';
+import useDeviceLayout from '../../../hooks/use-device-layout';
 import queries from '../queries';
 import { POLL_TYPES, answerLabel } from '../poll-types';
 import Styled from './styles';
 
 const DEFAULT_MAX_TYPED_ANSWER_LENGTH = 45;
+// Landscape: the question and options sit in a centered column instead of
+// stretching edge to edge
+const LANDSCAPE_COLUMN_MAX_WIDTH = 560;
 
 const AnswerPollScreen = () => {
+  const { isLandscape } = useDeviceLayout();
+  const columnStyle = isLandscape
+    ? { width: '100%', maxWidth: LANDSCAPE_COLUMN_MAX_WIDTH, alignSelf: 'center' }
+    : null;
   const [selectedAnswers, setSelectedAnswers] = useState([]);
   const [typedAnswer, setTypedAnswer] = useState('');
   const { data: pollData } = useCurrentPoll();
@@ -147,7 +155,7 @@ const AnswerPollScreen = () => {
           ref={scrollViewRef}
           onContentSizeChange={() => scrollViewRef.current.scrollToEnd({ animated: true })}
         >
-          <Styled.ContainerViewPadding>
+          <Styled.ContainerViewPadding style={columnStyle}>
             {renderMethod()}
           </Styled.ContainerViewPadding>
         </Styled.ContainerPollCard>
