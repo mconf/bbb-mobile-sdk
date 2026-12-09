@@ -5,6 +5,7 @@ import {
   TouchableWithoutFeedback,
 } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
+import Colors from '../../../constants/colors';
 import Styled from './styles'
 
 const TimerPicker = ({
@@ -80,9 +81,9 @@ const TimerPicker = ({
         justifyContent: 'center',
         textAlign: 'center',
         fontSize: 24,
-        color: 'black'
+        color: Colors.lightGray400,
       }}
-      dropdownIconColor={'black'}
+      dropdownIconColor={Colors.lightGray400}
       dropdownIconRippleColor={'gray'}
     >
       {
@@ -91,8 +92,10 @@ const TimerPicker = ({
             key={key}
             label={label}
             value={value}
-            style={{ textAlign: 'center', fontSize: 24 }}
-            color='white'
+            // Dropdown rows: explicit dark text on white, so they stay readable
+            // whatever the device theme makes the popup background
+            color={Colors.lightGray400}
+            style={{ textAlign: 'center', fontSize: 24, backgroundColor: Colors.white }}
           />
         ))
       }
