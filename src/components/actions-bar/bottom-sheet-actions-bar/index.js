@@ -118,6 +118,11 @@ const BottomSheetActionsBar = ({ alwaysOpen }) => {
         />
       )}
       <BottomSheet
+        // Remount on rotation: a closed sheet keeps its old closed position
+        // (the previous screen height), so after landscape -> portrait it would
+        // float mid-screen until the next touch. Open/closed comes from
+        // detailedInfo, so nothing is lost.
+        key={isLandscape ? 'landscape' : 'portrait'}
         ref={bottomSheetRef}
         index={detailedInfo ? 0 : -1}
         enablePanDownToClose={!alwaysOpen}
