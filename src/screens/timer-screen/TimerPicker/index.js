@@ -18,7 +18,9 @@ const TimerPicker = ({
 
   const pickerItems = Array.from({ length: max - min + 1 }, (_, i) => ({
     key: i + 1,
-    label: `${i + min}`,
+    // Two digits, like a clock: every value fills the same width next to the
+    // chevron instead of a lone digit floating at the left
+    label: `${i + min}`.padStart(2, '0'),
     value: i + 1,
   }));
 
@@ -74,8 +76,10 @@ const TimerPicker = ({
       selectedValue={selectedValue}
       onValueChange={(itemValue) => onSelect(itemValue)}
       mode="dropdown"
+      // Android draws the value at the left edge and the chevron at the right,
+      // so the width sets the gap between them: just enough for two digits
       style={{
-        width: 100,
+        width: 96,
         height: 80,
         alignSelf: 'center',
         justifyContent: 'center',
