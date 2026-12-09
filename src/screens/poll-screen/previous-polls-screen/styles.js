@@ -59,12 +59,18 @@ const ButtonFlyingContainer = styled.View`
   bottom: 48px;
 `;
 
-const ContainerCentralizedView = styled.View`
+// Scrolls when the empty state is taller than the screen (phones in
+// landscape); otherwise stays centered as before
+const ContainerCentralizedView = styled.ScrollView.attrs({
+  contentContainerStyle: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 16,
+  },
+})`
   width: 100%;
   height: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
 `;
 
 const NoPollsImage = styled.Image``;
