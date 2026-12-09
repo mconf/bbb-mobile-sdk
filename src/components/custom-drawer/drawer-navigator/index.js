@@ -62,10 +62,15 @@ const DrawerNavigator = ({
   const appState = useAppState();
   const { isLandscape } = useDeviceLayout();
   const { top: topInset } = useSafeAreaInsets();
-  // Landscape: same header content, less vertical space around it
+  // Landscape: same header content, less vertical space around it, and a
+  // fixed-width side drawer
   const screenOptions = useMemo(() => (isLandscape
     ? {
       ...Styled.ScreenOptions,
+      drawerStyle: {
+        ...Styled.ScreenOptions.drawerStyle,
+        width: Styled.LANDSCAPE_DRAWER_WIDTH,
+      },
       headerStyle: {
         ...Styled.ScreenOptions.headerStyle,
         height: topInset + Styled.LANDSCAPE_HEADER_HEIGHT,
