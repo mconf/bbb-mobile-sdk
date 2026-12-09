@@ -45,7 +45,7 @@ const BetaTag = styled(Tag)`
   right: 12px;
 `;
 
-// Phone landscape: header content height (default on Android is 56),
+// Landscape: header content height (default on Android is 56),
 // without the status bar inset
 const LANDSCAPE_HEADER_HEIGHT = 44;
 

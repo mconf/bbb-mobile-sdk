@@ -15,6 +15,5 @@ export default function useDeviceLayout() {
     height,
     isLandscape,
     isTablet,
-    isPhoneLandscape: isLandscape && !isTablet,
   };
 }

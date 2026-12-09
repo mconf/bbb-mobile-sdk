@@ -25,9 +25,9 @@ const BottomSheetActionsBar = ({ alwaysOpen }) => {
   const bottomSheetRef = useRef(null);
   const route = useRoute();
   const orientation = useOrientation();
-  const { width: windowWidth, isPhoneLandscape } = useDeviceLayout();
+  const { width: windowWidth, isLandscape } = useDeviceLayout();
   // Natural width of the row of buttons, so the sheet can be cut to it in
-  // phone landscape (only spans horizontally where the buttons are)
+  // landscape (only spans horizontally where the buttons are)
   const [actionsBarWidth, setActionsBarWidth] = useState(0);
   const dispatch = useDispatch();
   // Android nav bar (3-button mode) / iOS home indicator: the app is drawn
@@ -53,17 +53,17 @@ const BottomSheetActionsBar = ({ alwaysOpen }) => {
   };
 
   const snapPoints = useMemo(() => {
-    if (isPhoneLandscape) {
+    if (isLandscape) {
       return [LayoutConstants.ACTIONS_BAR_LANDSCAPE_HEIGHT];
     }
     if (orientation === 'PORTRAIT') {
       return [LayoutConstants.ACTIONS_BAR_COLLAPSED_HEIGHT, handleSizeOfActionsBar()];
     }
     return [LayoutConstants.ACTIONS_BAR_COLLAPSED_HEIGHT];
-  }, [orientation, isPhoneLandscape]);
+  }, [orientation, isLandscape]);
 
-  // Phone landscape: cut the sides without buttons off the sheet
-  const sideMargin = isPhoneLandscape && actionsBarWidth > 0
+  // Landscape: cut the sides without buttons off the sheet
+  const sideMargin = isLandscape && actionsBarWidth > 0
     ? Math.max((windowWidth - actionsBarWidth) / 2 - Styled.LANDSCAPE_SIDE_PADDING, 0)
     : 0;
   const sheetStyle = [currentStylesFor(renderWithOpacity).style, { marginHorizontal: sideMargin }];
@@ -128,7 +128,7 @@ const BottomSheetActionsBar = ({ alwaysOpen }) => {
         style={sheetStyle}
         handleStyle={[
           currentStyles.handleStyle,
-          isPhoneLandscape && Styled.landscapeStyles.handleStyle,
+          isLandscape && Styled.landscapeStyles.handleStyle,
         ]}
         backgroundStyle={currentStyles.backgroundStyle}
         onChange={handleSheetChanges}
@@ -136,11 +136,11 @@ const BottomSheetActionsBar = ({ alwaysOpen }) => {
         <View
           style={[
             currentStyles.contentContainer,
-            isPhoneLandscape && Styled.landscapeStyles.contentContainer,
+            isLandscape && Styled.landscapeStyles.contentContainer,
           ]}
         >
           <View onLayout={onActionsBarLayout}>
-            <ActionsBar style={isPhoneLandscape ? Styled.landscapeStyles.actionsBar : undefined} />
+            <ActionsBar style={isLandscape ? Styled.landscapeStyles.actionsBar : undefined} />
           </View>
           <BottomSheetScrollView>
             <Styled.ControlsContainer>

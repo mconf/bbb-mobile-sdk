@@ -60,10 +60,10 @@ const DrawerNavigator = ({
   onLeaveSession, meetingUrl, navigation
 }) => {
   const appState = useAppState();
-  const { isPhoneLandscape } = useDeviceLayout();
+  const { isLandscape } = useDeviceLayout();
   const { top: topInset } = useSafeAreaInsets();
-  // Phone landscape: same header content, less vertical space around it
-  const screenOptions = useMemo(() => (isPhoneLandscape
+  // Landscape: same header content, less vertical space around it
+  const screenOptions = useMemo(() => (isLandscape
     ? {
       ...Styled.ScreenOptions,
       headerStyle: {
@@ -71,7 +71,7 @@ const DrawerNavigator = ({
         height: topInset + Styled.LANDSCAPE_HEADER_HEIGHT,
       },
     }
-    : Styled.ScreenOptions), [isPhoneLandscape, topInset]);
+    : Styled.ScreenOptions), [isLandscape, topInset]);
   const { t } = useTranslation();
   const { data: meetingData } = useMeeting();
   const meetingName = meetingData?.meeting[0]?.name;

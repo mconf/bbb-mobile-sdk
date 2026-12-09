@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
   }
 });
 
-// Phone landscape: tighter sheet, same buttons
+// Landscape: tighter sheet, same buttons
 const LANDSCAPE_SIDE_PADDING = 12;
 
 const landscapeStyles = StyleSheet.create({

@@ -28,7 +28,7 @@ const MainConferenceScreen = () => {
   const dispatch = useDispatch();
   const appState = useAppState();
   const isAndroid = Platform.OS === 'android';
-  const { isPhoneLandscape } = useDeviceLayout();
+  const { isLandscape } = useDeviceLayout();
 
   const isBackgrounded = appState === 'background';
 
@@ -46,10 +46,10 @@ const MainConferenceScreen = () => {
   const renderGridLayout = () => {
     return (
       <ScreenWrapper>
-        <Styled.ContainerView isPhoneLandscape={isPhoneLandscape}>
+        <Styled.ContainerView isLandscape={isLandscape}>
           <Styled.TopIndicatorBar
-            isPhoneLandscape={isPhoneLandscape}
-            pointerEvents={isPhoneLandscape ? 'box-none' : 'auto'}
+            isLandscape={isLandscape}
+            pointerEvents={isLandscape ? 'box-none' : 'auto'}
           >
             <TalkingIndicator />
             {!isBreakoutInstance && Settings.features.timer && (

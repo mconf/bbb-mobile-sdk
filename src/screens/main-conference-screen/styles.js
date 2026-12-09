@@ -11,7 +11,7 @@ const ContainerView = styled.View`
   align-items: center;
   justify-content: space-around;
 
-  ${({ isPhoneLandscape }) => isPhoneLandscape
+  ${({ isLandscape }) => isLandscape
     && `
     justify-content: flex-start;
   `}
@@ -30,7 +30,7 @@ const TopIndicatorBar = styled.View`
   width: 100%;
   padding: 0 8px;
 
-  ${({ isPhoneLandscape }) => isPhoneLandscape
+  ${({ isLandscape }) => isLandscape
     && `
     position: absolute;
     top: 0;

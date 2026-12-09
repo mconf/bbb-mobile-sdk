@@ -8,13 +8,13 @@ import useDeviceLayout from '../../../hooks/use-device-layout';
 import LayoutConstants from '../../../constants/layout';
 import Styled from './styles';
 
-// Phone landscape: width of the users column on the right
+// Landscape: width of the users column on the right
 const LANDSCAPE_LIST_SHARE = 0.3;
 const LANDSCAPE_LIST_MIN_WIDTH = 160;
 const LANDSCAPE_LIST_MAX_WIDTH = 260;
 const TILE_ASPECT_RATIO = 4 / 3;
 const TILE_GAP = 4;
-// Phone landscape, presentation minimized: grid that fills the screen
+// Landscape, presentation minimized: grid that fills the screen
 const LANDSCAPE_GRID_MAX_PER_ROW = 4;
 // Rows on screen at once; any further row is below the fold (scroll down)
 const LANDSCAPE_GRID_MAX_VISIBLE_ROWS = 2;
@@ -49,7 +49,7 @@ const GridView = () => {
   const videoUsersCopy = userData?.user.filter(() => true);
   const [numOfColumns, setNumOfColumns] = useState(1);
   const currentUserId = currentUserData?.user_current[0].userId;
-  const { isPhoneLandscape } = useDeviceLayout();
+  const { isLandscape } = useDeviceLayout();
   // Measured content area of the landscape layout (below the top indicator bar,
   // minus the space reserved for the collapsed actions bar)
   const [landscapeArea, setLandscapeArea] = useState({ width: 0, height: 0 });
@@ -115,11 +115,11 @@ const GridView = () => {
     </Styled.Item>
   );
 
-  // Phone in landscape. Presentation open: presentation on the left and the
+  // Landscape (phones and tablets). Presentation open: presentation on the left and the
   // users in a vertical, scrollable column on the right, first user on top.
   // Presentation minimized: the users fill the screen as a grid (see
   // getLandscapeGridRows), scrolling down once there are more than 2 rows.
-  if (isPhoneLandscape) {
+  if (isLandscape) {
     const { width: availWidth, height: availHeight } = landscapeArea;
     const bottomInset = LayoutConstants.ACTIONS_BAR_LANDSCAPE_HEIGHT;
 

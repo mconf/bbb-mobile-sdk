@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   },
 });
 
-// Phone landscape: presentation on the left, vertical column of tiles on the right
+// Landscape: presentation on the left, vertical column of tiles on the right
 const LandscapeContainer = styled.View`
   flex: 1;
   width: 100%;
