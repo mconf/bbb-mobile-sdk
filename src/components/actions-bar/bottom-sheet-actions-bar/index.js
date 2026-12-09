@@ -6,7 +6,6 @@ import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
-import { useOrientation } from '../../../hooks/use-orientation';
 import useDeviceLayout from '../../../hooks/use-device-layout';
 import ActionsBar from '../index';
 import { setExpandActionsBar, setDetailedInfo } from '../../../store/redux/slices/wide-app/layout';
@@ -18,14 +17,16 @@ import Settings from '../../../../settings.json';
 import LayoutConstants from '../../../constants/layout';
 import Styled from './styles';
 
+// Landscape: the expanded sheet never takes more than this share of the height
+const LANDSCAPE_MAX_EXPANDED_RATIO = 0.8;
+
 const currentStylesFor = (renderWithOpacity) => Styled[renderWithOpacity ? 'opacityStyles' : 'styles'];
 
 const BottomSheetActionsBar = ({ alwaysOpen }) => {
   // ref
   const bottomSheetRef = useRef(null);
   const route = useRoute();
-  const orientation = useOrientation();
-  const { width: windowWidth, isLandscape } = useDeviceLayout();
+  const { width: windowWidth, height: windowHeight, isLandscape } = useDeviceLayout();
   // Natural width of the row of buttons, so the sheet can be cut to it in
   // landscape (only spans horizontally where the buttons are)
   const [actionsBarWidth, setActionsBarWidth] = useState(0);
@@ -54,13 +55,19 @@ const BottomSheetActionsBar = ({ alwaysOpen }) => {
 
   const snapPoints = useMemo(() => {
     if (isLandscape) {
-      return [LayoutConstants.ACTIONS_BAR_LANDSCAPE_HEIGHT];
+      // Compact row of buttons, plus an expanded point with the same extra
+      // controls as portrait (audio output, …). Capped to the short screen;
+      // the controls are in a scroll view.
+      const extraControlsHeight = handleSizeOfActionsBar()
+        - LayoutConstants.ACTIONS_BAR_COLLAPSED_HEIGHT;
+      const expanded = Math.min(
+        LayoutConstants.ACTIONS_BAR_LANDSCAPE_HEIGHT + extraControlsHeight,
+        windowHeight * LANDSCAPE_MAX_EXPANDED_RATIO,
+      );
+      return [LayoutConstants.ACTIONS_BAR_LANDSCAPE_HEIGHT, expanded];
     }
-    if (orientation === 'PORTRAIT') {
-      return [LayoutConstants.ACTIONS_BAR_COLLAPSED_HEIGHT, handleSizeOfActionsBar()];
-    }
-    return [LayoutConstants.ACTIONS_BAR_COLLAPSED_HEIGHT];
-  }, [orientation, isLandscape]);
+    return [LayoutConstants.ACTIONS_BAR_COLLAPSED_HEIGHT, handleSizeOfActionsBar()];
+  }, [isLandscape, windowHeight]);
 
   // Landscape: cut the sides without buttons off the sheet
   const sideMargin = isLandscape && actionsBarWidth > 0
