@@ -90,7 +90,9 @@ const BottomSheetActionsBar = ({ alwaysOpen }) => {
 
   useEffect(() => {
     if (expandedActionsBar) {
-      bottomSheetRef.current?.snapToIndex?.(1);
+      // Never ask for a snap point the sheet doesn't have: that throws a
+      // render error and takes the whole conference down
+      bottomSheetRef.current?.snapToIndex?.(Math.min(1, snapPoints.length - 1));
       dispatch(setExpandActionsBar(false));
     }
   }, [expandedActionsBar]);
