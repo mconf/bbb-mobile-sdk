@@ -8,6 +8,7 @@ import PrimaryButton from '../../components/buttons/primary-button';
 import ScreenWrapper from '../../components/screen-wrapper';
 import Colors from '../../constants/colors';
 import { useOrientation } from '../../hooks/use-orientation';
+import useDeviceLayout from '../../hooks/use-device-layout';
 import UtilsService from '../../utils/functions';
 import logger from '../../services/logger';
 import Styled from './styles';
@@ -29,9 +30,20 @@ import {
 // 1 min = 60000
 // 1 hour = 3600000
 
+// Tablets: the timer box and buttons sit in a centered column instead of
+// stretching edge to edge
+const TABLET_CONTENT_MAX_WIDTH = 520;
+
 const TimerScreen = () => {
   const { t } = useTranslation();
+  const { isTablet, isLandscape } = useDeviceLayout();
+  // Tablets always stack header, body and buttons in a column (the landscape
+  // row layout is kept for phones only, unchanged for now)
   const orientation = useOrientation();
+  const layoutOrientation = isTablet ? 'PORTRAIT' : orientation;
+  const columnStyle = isTablet
+    ? { width: '100%', maxWidth: TABLET_CONTENT_MAX_WIDTH, alignSelf: 'center' }
+    : null;
   const {
     data: timerData,
     loading: timerLoading,
@@ -178,7 +190,7 @@ const TimerScreen = () => {
 
   const renderHeader = () => {
     return (
-      <Styled.Block orientation={orientation}>
+      <Styled.Block orientation={layoutOrientation}>
         <Styled.TimerHeader>
           <Icon name="timer" size={24} color={Colors.white} />
           <Styled.TimerText>{t("mobileSdk.timer.title")}</Styled.TimerText>
@@ -246,7 +258,7 @@ const TimerScreen = () => {
 
   const renderCard = () => {
     return (
-      <Styled.Card>
+      <Styled.Card style={columnStyle}>
         <SafeAreaView>
           {stopwatch ? renderStopwatch() : renderTimer()}
         </SafeAreaView>
@@ -256,7 +268,7 @@ const TimerScreen = () => {
 
   const renderButtonContainer = () => {
     return (
-      <Styled.ButtonContainer>
+      <Styled.ButtonContainer style={isLandscape ? columnStyle : null}>
         <Styled.ButtonWrapper>
           <PrimaryButton
             onPress={() => {
@@ -331,10 +343,10 @@ const TimerScreen = () => {
   return (
     <ScreenWrapper>
       <Provider>
-        <Styled.Container orientation={orientation}>
+        <Styled.Container orientation={layoutOrientation}>
           {renderHeader()}
           {renderBody()}
-          <Styled.BottomButtonContainer>
+          <Styled.BottomButtonContainer style={columnStyle}>
             {renderBottom()}
           </Styled.BottomButtonContainer>
         </Styled.Container>
