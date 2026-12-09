@@ -1,8 +1,8 @@
 import { useMutation } from '@apollo/client';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
+import { Platform, ScrollView } from 'react-native';
 import { Modal } from 'react-native-paper';
 import { useDispatch, useSelector } from 'react-redux';
 import PrimaryButton from '../../../../components/buttons/primary-button';
@@ -22,10 +22,14 @@ const DEFAULT_MAX_TYPED_ANSWER_LENGTH = 45;
 const MAX_HEIGHT_RATIO = 0.65;
 // Landscape: a centered card instead of one stretching edge to edge
 const LANDSCAPE_MAX_WIDTH = 520;
+// Inside the scroll content (not around it) so the scrollbar runs along the
+// card's edge
+const CARD_PADDING = 24;
 
 const ReceivePollModal = () => {
   const { t } = useTranslation();
   const { height, isLandscape } = useDeviceLayout();
+  const scrollViewRef = useRef(null);
   const dispatch = useDispatch();
   const modalCollection = useSelector((state) => state.modal);
   const activePollObject = modalCollection.extraInfo?.activePollData;
@@ -174,7 +178,17 @@ const ReceivePollModal = () => {
             },
           ]}
         >
-          <ScrollView keyboardShouldPersistTaps="handled">
+          {/* Scrollbar always visible (Android) / flashed on open (iOS, which
+              has no persistent one) so it's clear when there's more below */}
+          <ScrollView
+            ref={scrollViewRef}
+            keyboardShouldPersistTaps="handled"
+            persistentScrollbar
+            contentContainerStyle={{ padding: CARD_PADDING }}
+            onContentSizeChange={() => {
+              if (Platform.OS === 'ios') scrollViewRef.current?.flashScrollIndicators();
+            }}
+          >
             {renderMethod()}
           </ScrollView>
         </Styled.InsideContainer>

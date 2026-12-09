@@ -12,7 +12,7 @@ const InsideContainer = styled.Pressable`
   transform: scale(0.9);
   background-color: ${Colors.white};
   border-radius: 12px;
-  padding: 24px;
+  overflow: hidden;
 `;
 
 const SecretLabel = styled(Text)`
