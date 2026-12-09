@@ -20,7 +20,8 @@ import FullscreenWrapperScreen from '../../../screens/fullscreen-wrapper-screen'
 import InsideBreakoutRoomScreen from '../../../screens/inside-breakout-room-screen';
 import MainConferenceScreen from '../../../screens/main-conference-screen';
 import PollNavigator from '../../../screens/poll-screen/navigator';
-import SelectLanguageScreen from '../../../screens/select-language-screen';
+// Language page hidden from the drawer for now; uncomment to bring it back
+// import SelectLanguageScreen from '../../../screens/select-language-screen';
 import TimerScreen from '../../../screens/timer-screen';
 import UserNotesScreen from '../../../screens/user-notes-screen';
 import UserParticipantsNavigator from '../../../screens/user-participants-screen/navigator';
@@ -45,7 +46,8 @@ const withUnmountOnBlur = (ScreenComponent) => {
 const MainWithUnmount = withUnmountOnBlur(MainConferenceScreen);
 const PollNavigatorWithUnmount = withUnmountOnBlur(PollNavigator);
 const UserParticipantsNavigatorWithUnmount = withUnmountOnBlur(UserParticipantsNavigator);
-const SelectLanguageScreenWithUnmount = withUnmountOnBlur(SelectLanguageScreen);
+// Language page hidden from the drawer for now; uncomment to bring it back
+// const SelectLanguageScreenWithUnmount = withUnmountOnBlur(SelectLanguageScreen);
 const BreakoutRoomScreenWithUnmount = withUnmountOnBlur(BreakoutRoomScreen);
 const UserNotesScreenWithUnmount = withUnmountOnBlur(UserNotesScreen);
 const InsideBreakoutRoomScreenWithUnmount = withUnmountOnBlur(InsideBreakoutRoomScreen);
@@ -220,6 +222,7 @@ const DrawerNavigator = ({
           }}
         />
 
+        {/* Language page hidden from the drawer for now; uncomment to bring it back
         <Drawer.Screen
           name="Language"
           component={SelectLanguageScreenWithUnmount}
@@ -235,6 +238,7 @@ const DrawerNavigator = ({
             ),
           }}
         />
+        */}
 
         {!isBreakout && (
           <Drawer.Screen
