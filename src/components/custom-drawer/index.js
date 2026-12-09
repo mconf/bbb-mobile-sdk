@@ -4,7 +4,7 @@ import { useMutation } from '@apollo/client';
 import { Share } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DrawerItemList } from '@react-navigation/drawer';
-import { useOrientation } from '../../hooks/use-orientation';
+import useDeviceLayout from '../../hooks/use-device-layout';
 import { setExpandActionsBar } from '../../store/redux/slices/wide-app/layout';
 import { setProfile } from '../../store/redux/slices/wide-app/modal';
 import useCurrentUser from '../../graphql/hooks/useCurrentUser';
@@ -26,7 +26,10 @@ const CustomDrawer = (props) => {
 
   const currentUser = data?.user_current[0];
   const isBreakoutRoom = meetingData?.meeting[0]?.isBreakout;
-  const isLandscape = useOrientation() === 'LANDSCAPE';
+  // Read at render time: useOrientation only updates on a rotation, and this
+  // content mounts once, so joining already in landscape kept the bottom
+  // buttons pinned instead of inside the list
+  const { isLandscape } = useDeviceLayout();
 
   const leaveSession = () => {
     if (isBreakoutRoom) {
