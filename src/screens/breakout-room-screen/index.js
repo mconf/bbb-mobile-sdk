@@ -3,9 +3,10 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useState } from 'react';
 import { Dimensions } from 'react-native';
-import { useOrientation } from '../../hooks/use-orientation';
+import useDeviceLayout from '../../hooks/use-device-layout';
 import { useAppInstance } from '../../app-instance/context';
 import ScreenWrapper from '../../components/screen-wrapper';
+import LayoutConstants from '../../constants/layout';
 import UtilsService from '../../utils/functions';
 import Styled from './styles';
 import ExpandedCard from '../../components/expandable-card';
@@ -20,6 +21,9 @@ import PrimaryButton from '../../components/buttons/primary-button';
 
 const DEVICE_HEIGHT = parseInt(Dimensions.get("window").height, 10);
 const DEVICE_WIDTH = parseInt(Dimensions.get("window").width, 10);
+// Landscape: duration card and rooms sit in a centered column instead of
+// stretching edge to edge
+const LANDSCAPE_COLUMN_MAX_WIDTH = 560;
 
 //TODO: move breakoutTimeRemaining to a component
 const BreakoutRoomScreen = () => {
@@ -53,7 +57,12 @@ const BreakoutRoomScreen = () => {
     Math.floor((endTime - Date.now()) / 1000),
   );
 
-  const orientation = useOrientation();
+  // Read at render time (useOrientation only updates on a rotation, so a
+  // screen opened already in landscape would get the portrait layout)
+  const { isLandscape } = useDeviceLayout();
+  const columnStyle = isLandscape
+    ? { width: '100%', maxWidth: LANDSCAPE_COLUMN_MAX_WIDTH, alignSelf: 'center' }
+    : null;
   const navigation = useNavigation();
   const { t } = useTranslation();
 
@@ -244,7 +253,7 @@ const BreakoutRoomScreen = () => {
   const renderBreakoutDurationCard = () => {
     return (
       <>
-        <Styled.CardView>
+        <Styled.CardView landscape={isLandscape}>
           <Styled.BreakoutRoomDurationLabel>
             {t('mobileSdk.breakout.durationLabel')}
           </Styled.BreakoutRoomDurationLabel>
@@ -252,7 +261,7 @@ const BreakoutRoomScreen = () => {
             {renderBreakoutTimeClock()}
           </Styled.NumberTimerLabel>
         </Styled.CardView>
-        <Styled.DividerBottom />
+        <Styled.DividerBottom landscape={isLandscape} />
       </>
     );
   };
@@ -284,9 +293,32 @@ const BreakoutRoomScreen = () => {
     );
   }
 
+  // Landscape: one full-height list with the duration card as its header, so
+  // the card and the rooms scroll together on the short screen
+  if (isLandscape) {
+    return (
+      <ScreenWrapper>
+        <Styled.ContainerView landscape>
+          <Styled.FlatList
+            landscape
+            data={breakoutRoom?.slice().sort((a, b) => a.sequence - b.sequence)}
+            renderItem={renderItem}
+            ListHeaderComponent={renderBreakoutDurationCard()}
+            // Bottom space for the floating actions bar, so the last room's
+            // join button can be scrolled above it
+            contentContainerStyle={[
+              columnStyle,
+              { paddingBottom: LayoutConstants.ACTIONS_BAR_LANDSCAPE_HEIGHT + 16 },
+            ]}
+          />
+        </Styled.ContainerView>
+      </ScreenWrapper>
+    );
+  }
+
   return (
     <ScreenWrapper>
-      <Styled.ContainerView orientation={orientation}>
+      <Styled.ContainerView>
         {renderBreakoutDurationCard()}
         {renderBreakoutRoomsView()}
       </Styled.ContainerView>
