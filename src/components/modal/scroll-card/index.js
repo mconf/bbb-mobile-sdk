@@ -1,8 +1,7 @@
 import { useRef } from 'react';
-import {
-  Platform, Pressable, ScrollView, StyleSheet,
-} from 'react-native';
+import { Platform, Pressable, ScrollView } from 'react-native';
 import useDeviceLayout from '../../../hooks/use-device-layout';
+import splitContentStyle from '../../../utils/split-content-style';
 
 // The card never grows past this share of the window height; taller content
 // scrolls inside it. Modals are drawn below the header, so landscape (short
@@ -12,26 +11,6 @@ const MAX_HEIGHT_RATIO_PORTRAIT = 0.85;
 // Landscape: a centered card instead of one stretching edge to edge
 const LANDSCAPE_MAX_WIDTH = 520;
 
-// Style keys that lay out the card's children: they go on the scroll content,
-// so the scrollbar runs along the card's edge instead of inside its padding
-const CONTENT_STYLE_KEYS = [
-  'padding', 'paddingTop', 'paddingBottom', 'paddingLeft', 'paddingRight',
-  'paddingHorizontal', 'paddingVertical', 'paddingStart', 'paddingEnd',
-  'gap', 'rowGap', 'columnGap',
-  'alignItems', 'justifyContent', 'alignContent', 'flexDirection', 'flexWrap',
-];
-
-const splitStyle = (style) => {
-  const flat = StyleSheet.flatten(style) || {};
-  const card = {};
-  const content = {};
-  Object.entries(flat).forEach(([key, value]) => {
-    if (CONTENT_STYLE_KEYS.includes(key)) content[key] = value;
-    else card[key] = value;
-  });
-  return { card, content };
-};
-
 // Modal card that fits the screen: height capped with a vertical scroll (the
 // scrollbar stays visible on Android / flashes on open on iOS, so it's clear
 // when there's more below) and, in landscape, narrower and centered. Use it
@@ -39,7 +18,9 @@ const splitStyle = (style) => {
 const ModalScrollCard = ({ style, children }) => {
   const { height, isLandscape } = useDeviceLayout();
   const scrollViewRef = useRef(null);
-  const { card, content } = splitStyle(style);
+  // Padding/gap/alignment go on the scroll content, so the scrollbar runs
+  // along the card's edge instead of inside its padding
+  const { outer: card, content } = splitContentStyle(style);
 
   return (
     // Pressable: taps on the card don't reach a parent "tap outside to close"
