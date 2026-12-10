@@ -2,8 +2,10 @@ import styled from 'styled-components/native';
 import { Slider } from '@miblanchard/react-native-slider';
 import Colors from '../../constants/colors';
 import { Text } from '../../components/typography';
+import ScrollScreen from '../../components/scroll-screen';
 
-const ContainerView = styled.View`
+// Centered content that scrolls when it does not fit (landscape)
+const ContainerView = styled(ScrollScreen)`
   width: 100%;
   height: 100%;
   display: flex;
@@ -14,7 +16,6 @@ const ContainerView = styled.View`
 
 const ContainerFeedbackCard = styled.View`
   width: 100%;
-  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
