@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import useCurrentUser from '../../../graphql/hooks/useCurrentUser';
-import { useOrientation } from '../../../hooks/use-orientation';
+import useDeviceLayout from '../../../hooks/use-device-layout';
 import ScreenWrapper from '../../../components/screen-wrapper';
 import PreviousPollCard from './poll-card';
 import Styled from './styles';
@@ -14,9 +14,19 @@ import Queries from '../queries';
 import PrimaryButton from '../../../components/buttons/primary-button';
 import Colors from '../../../constants/colors';
 
+const LANDSCAPE_COLUMN_MAX_WIDTH = 560;
+
 const PreviousPollScreen = () => {
   const { t } = useTranslation();
-  const orientation = useOrientation();
+  // Read at render time (useOrientation only updates on a rotation, so a
+  // screen opened already in landscape would get the portrait layout)
+  const { isLandscape } = useDeviceLayout();
+  const orientation = isLandscape ? 'LANDSCAPE' : 'PORTRAIT';
+  // Landscape: the poll cards sit in a centered column instead of stretching
+  // edge to edge (the scroll area stays full width)
+  const columnStyle = isLandscape
+    ? { width: '100%', maxWidth: LANDSCAPE_COLUMN_MAX_WIDTH, alignSelf: 'center' }
+    : null;
   const navigation = useNavigation();
 
   const { data: allPollsData } = useSubscription(Queries.ALL_POLLS_SUBSCRIPTION);
@@ -112,7 +122,7 @@ const PreviousPollScreen = () => {
       >
         <Styled.ContainerView orientation={orientation}>
           <Styled.ContainerPollScrollView>
-            <Styled.ContainerViewPadding>
+            <Styled.ContainerViewPadding style={columnStyle}>
               <>
                 {renderMethod()}
               </>

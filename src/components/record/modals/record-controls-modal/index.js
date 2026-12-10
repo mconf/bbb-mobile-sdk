@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal } from 'react-native-paper';
 import { useDispatch, useSelector } from 'react-redux';
 import useSetRecordingStatus from '../../../../graphql/hooks/useSetRecordingStatus';
+import { useModalLandscapeStyle } from '../../../modal/scroll-card';
 import { hide } from '../../../../store/redux/slices/wide-app/modal';
 import PrimaryButton from '../../../buttons/primary-button';
 import ViewerService from '../record-status-modal/service';
@@ -9,6 +10,7 @@ import useRecordingTime from '../../use-recording-time';
 import Styled from './styles';
 
 const RecordControlsModal = () => {
+  const modalStyle = useModalLandscapeStyle();
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const modalCollection = useSelector((state) => state.modal);
@@ -48,6 +50,7 @@ const RecordControlsModal = () => {
 
   return (
     <Modal
+      style={modalStyle}
       visible={modalCollection.isShow}
       onDismiss={() => dispatch(hide())}
     >

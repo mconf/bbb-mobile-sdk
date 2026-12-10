@@ -2,8 +2,10 @@ import styled from 'styled-components/native';
 import { RadioButton, TextInput } from 'react-native-paper';
 import Colors from '../../../constants/colors';
 import { Text } from '../../../components/typography';
+import ScrollScreen from '../../../components/scroll-screen';
 
-const ContainerView = styled.View`
+// Centered content that scrolls when it does not fit (landscape)
+const ContainerView = styled(ScrollScreen)`
   width: 100%;
   height: 100%;
   align-items: center;

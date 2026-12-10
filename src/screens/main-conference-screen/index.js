@@ -9,6 +9,7 @@ import MiniAudioPlayerIcon from '../../components/audio-player/mini-audio-player
 import TalkingIndicator from '../../components/talking-indicator';
 import TimerIndicator from '../../components/timer/timerIndicator';
 import useAppState from '../../hooks/use-app-state';
+import useDeviceLayout from '../../hooks/use-device-layout';
 import { useIsBreakoutInstance } from '../../app-instance/context';
 import PiPView from './pip-view';
 import Styled from './styles';
@@ -27,6 +28,7 @@ const MainConferenceScreen = () => {
   const dispatch = useDispatch();
   const appState = useAppState();
   const isAndroid = Platform.OS === 'android';
+  const { isLandscape } = useDeviceLayout();
 
   const isBackgrounded = appState === 'background';
 
@@ -44,8 +46,11 @@ const MainConferenceScreen = () => {
   const renderGridLayout = () => {
     return (
       <ScreenWrapper>
-        <Styled.ContainerView>
-          <Styled.TopIndicatorBar>
+        <Styled.ContainerView isLandscape={isLandscape}>
+          <Styled.TopIndicatorBar
+            isLandscape={isLandscape}
+            pointerEvents={isLandscape ? 'box-none' : 'auto'}
+          >
             <TalkingIndicator />
             {!isBreakoutInstance && Settings.features.timer && (
               <TimerIndicator />

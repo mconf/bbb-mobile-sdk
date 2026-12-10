@@ -3,16 +3,19 @@ import { Modal } from 'react-native-paper';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import LottieView from 'lottie-react-native';
+import { useModalLandscapeStyle } from '../scroll-card';
 import { hide } from '../../../store/redux/slices/wide-app/modal';
 import Styled from './styles';
 
 const NotImplementedModal = () => {
+  const modalStyle = useModalLandscapeStyle();
   const modalCollection = useSelector((state) => state.modal);
   const dispatch = useDispatch();
   const { t } = useTranslation();
 
   return (
     <Modal
+      style={modalStyle}
       visible={modalCollection.isShow}
       onDismiss={() => dispatch(hide())}
     >

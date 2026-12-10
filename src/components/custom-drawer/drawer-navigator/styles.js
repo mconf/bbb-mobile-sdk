@@ -45,6 +45,12 @@ const BetaTag = styled(Tag)`
   right: 12px;
 `;
 
+// Landscape: header content height (default on Android is 56),
+// without the status bar inset
+const LANDSCAPE_HEADER_HEIGHT = 44;
+// Landscape: fixed-width side drawer instead of 80% of the (wide) screen
+const LANDSCAPE_DRAWER_WIDTH = 360;
+
 const ScreenOptions = {
   contentOptions: {
     style: {
@@ -87,4 +93,6 @@ export default {
   HeaderRight,
   BetaTag,
   ScreenOptions,
+  LANDSCAPE_HEADER_HEIGHT,
+  LANDSCAPE_DRAWER_WIDTH,
 };

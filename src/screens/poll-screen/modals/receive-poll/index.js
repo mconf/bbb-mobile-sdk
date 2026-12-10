@@ -8,6 +8,7 @@ import PrimaryButton from '../../../../components/buttons/primary-button';
 import Colors from '../../../../constants/colors';
 import useCurrentPoll from '../../../../graphql/hooks/useCurrentPoll';
 import useMeetingSettings from '../../../../graphql/local-states/useMeetingSettings';
+import { useModalLandscapeStyle } from '../../../../components/modal/scroll-card';
 import { hide } from '../../../../store/redux/slices/wide-app/modal';
 import queries from '../../queries';
 import { POLL_TYPES, answerLabel } from '../../poll-types';
@@ -17,6 +18,7 @@ const DEFAULT_MAX_TYPED_ANSWER_LENGTH = 45;
 
 const ReceivePollModal = () => {
   const { t } = useTranslation();
+  const modalStyle = useModalLandscapeStyle();
   const dispatch = useDispatch();
   const modalCollection = useSelector((state) => state.modal);
   const activePollObject = modalCollection.extraInfo?.activePollData;
@@ -152,6 +154,7 @@ const ReceivePollModal = () => {
     <Modal
       visible={modalCollection.isShow}
       onDismiss={() => dispatch(hide())}
+      style={modalStyle}
     >
       <Styled.Container onPress={() => dispatch(hide())}>
         <Styled.InsideContainer>

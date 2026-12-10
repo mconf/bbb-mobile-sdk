@@ -1,6 +1,7 @@
 import styled from 'styled-components/native';
 import Colors from '../../../../constants/colors';
 import textInput from '../../../../components/text-input';
+import ModalScrollCard from '../../../../components/modal/scroll-card';
 import { Text } from '../../../../components/typography';
 
 const Container = styled.Pressable`
@@ -8,7 +9,8 @@ const Container = styled.Pressable`
   flex-direction: column;
 `;
 
-const InsideContainer = styled.Pressable`
+// Card that fits the screen (height cap + scroll, centered in landscape)
+const InsideContainer = styled(ModalScrollCard)`
   transform: scale(0.9);
   background-color: ${Colors.white};
   border-radius: 12px;

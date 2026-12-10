@@ -63,7 +63,7 @@ const Block = styled.View`
 
   ${({ orientation }) => orientation === 'LANDSCAPE'
   && `
-    width: 90%;
+    width: 100%;
     max-height: 95%;
   `}
 `;

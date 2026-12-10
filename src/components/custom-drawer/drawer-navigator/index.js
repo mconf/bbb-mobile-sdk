@@ -1,9 +1,10 @@
 import { createDrawerNavigator } from '@react-navigation/drawer';
 import { useIsFocused } from '@react-navigation/native';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, BackHandler } from "react-native";
 import { useDispatch, useSelector } from 'react-redux';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Settings from '../../../../settings.json';
 import { ActivitySignProvider } from '../../../app-content/ActivitySign';
 import NotifeeController from '../../../app-content/notifee';
@@ -13,12 +14,14 @@ import useMeeting from '../../../graphql/hooks/useMeeting';
 import useUserCount from '../../../graphql/hooks/useUserCount';
 import useModalListener from '../../../hooks/listeners/use-modal-listener';
 import useAppState from '../../../hooks/use-app-state';
+import useDeviceLayout from '../../../hooks/use-device-layout';
 import BreakoutRoomScreen from '../../../screens/breakout-room-screen';
 import FullscreenWrapperScreen from '../../../screens/fullscreen-wrapper-screen';
 import InsideBreakoutRoomScreen from '../../../screens/inside-breakout-room-screen';
 import MainConferenceScreen from '../../../screens/main-conference-screen';
 import PollNavigator from '../../../screens/poll-screen/navigator';
-import SelectLanguageScreen from '../../../screens/select-language-screen';
+// Language page hidden from the drawer for now; uncomment to bring it back
+// import SelectLanguageScreen from '../../../screens/select-language-screen';
 import TimerScreen from '../../../screens/timer-screen';
 import UserNotesScreen from '../../../screens/user-notes-screen';
 import UserParticipantsNavigator from '../../../screens/user-participants-screen/navigator';
@@ -43,7 +46,8 @@ const withUnmountOnBlur = (ScreenComponent) => {
 const MainWithUnmount = withUnmountOnBlur(MainConferenceScreen);
 const PollNavigatorWithUnmount = withUnmountOnBlur(PollNavigator);
 const UserParticipantsNavigatorWithUnmount = withUnmountOnBlur(UserParticipantsNavigator);
-const SelectLanguageScreenWithUnmount = withUnmountOnBlur(SelectLanguageScreen);
+// Language page hidden from the drawer for now; uncomment to bring it back
+// const SelectLanguageScreenWithUnmount = withUnmountOnBlur(SelectLanguageScreen);
 const BreakoutRoomScreenWithUnmount = withUnmountOnBlur(BreakoutRoomScreen);
 const UserNotesScreenWithUnmount = withUnmountOnBlur(UserNotesScreen);
 const InsideBreakoutRoomScreenWithUnmount = withUnmountOnBlur(InsideBreakoutRoomScreen);
@@ -58,6 +62,23 @@ const DrawerNavigator = ({
   onLeaveSession, meetingUrl, navigation
 }) => {
   const appState = useAppState();
+  const { isLandscape } = useDeviceLayout();
+  const { top: topInset } = useSafeAreaInsets();
+  // Landscape: same header content, less vertical space around it, and a
+  // fixed-width side drawer
+  const screenOptions = useMemo(() => (isLandscape
+    ? {
+      ...Styled.ScreenOptions,
+      drawerStyle: {
+        ...Styled.ScreenOptions.drawerStyle,
+        width: Styled.LANDSCAPE_DRAWER_WIDTH,
+      },
+      headerStyle: {
+        ...Styled.ScreenOptions.headerStyle,
+        height: topInset + Styled.LANDSCAPE_HEADER_HEIGHT,
+      },
+    }
+    : Styled.ScreenOptions), [isLandscape, topInset]);
   const { t } = useTranslation();
   const { data: meetingData } = useMeeting();
   const meetingName = meetingData?.meeting[0]?.name;
@@ -148,7 +169,7 @@ const DrawerNavigator = ({
             meetingUrl={meetingUrl}
           />
         )}
-        screenOptions={Styled.ScreenOptions}
+        screenOptions={screenOptions}
       >
         <Drawer.Screen
           name="Main"
@@ -201,6 +222,7 @@ const DrawerNavigator = ({
           }}
         />
 
+        {/* Language page hidden from the drawer for now; uncomment to bring it back
         <Drawer.Screen
           name="Language"
           component={SelectLanguageScreenWithUnmount}
@@ -216,6 +238,7 @@ const DrawerNavigator = ({
             ),
           }}
         />
+        */}
 
         {!isBreakout && (
           <Drawer.Screen

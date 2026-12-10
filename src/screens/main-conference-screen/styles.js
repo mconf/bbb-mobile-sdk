@@ -11,6 +11,11 @@ const ContainerView = styled.View`
   align-items: center;
   justify-content: space-around;
 
+  ${({ isLandscape }) => isLandscape
+    && `
+    justify-content: flex-start;
+  `}
+
   ${({ orientation }) => orientation === 'LANDSCAPE'
     && `
     flex-direction: row;
@@ -24,6 +29,14 @@ const TopIndicatorBar = styled.View`
   align-items: center;
   width: 100%;
   padding: 0 8px;
+
+  ${({ isLandscape }) => isLandscape
+    && `
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+  `}
 `;
 
 // grid

@@ -7,6 +7,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { editSecretPoll } from '../../../store/redux/slices/current-poll';
 import useMeetingSettings from '../../../graphql/local-states/useMeetingSettings';
+import useDeviceLayout from '../../../hooks/use-device-layout';
 import ScreenWrapper from '../../../components/screen-wrapper';
 import Colors from '../../../constants/colors';
 import Styled from './styles';
@@ -24,9 +25,16 @@ const DEFAULT_MAX_CUSTOM = 5;
 const DEFAULT_MAX_ANSWER_LENGTH = 45;
 const QUESTION_MAX_LENGTH = 1200;
 const NO_CORRECT_ANSWER = -1;
+// Landscape: the form sits in a centered column instead of stretching edge
+// to edge (same content and order as portrait)
+const LANDSCAPE_SHEET_MAX_WIDTH = 560;
 
 const CreatePoll = () => {
   const { t } = useTranslation();
+  const { isLandscape } = useDeviceLayout();
+  const sheetStyle = isLandscape
+    ? { maxWidth: LANDSCAPE_SHEET_MAX_WIDTH, alignSelf: 'center' }
+    : null;
   const navigation = useNavigation();
   const dispatch = useDispatch();
   const [meetingSettings] = useMeetingSettings();
@@ -249,7 +257,7 @@ const CreatePoll = () => {
         behavior="translate-with-padding"
       >
         <Styled.ContainerView>
-          <Styled.Sheet>
+          <Styled.Sheet style={sheetStyle}>
             <Styled.SheetPadding>
               <Styled.HeaderContainer>
                 <MaterialCommunityIcons name="poll" size={24} color={Colors.lightGray400} />

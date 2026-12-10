@@ -111,8 +111,71 @@ const Item = styled.View`
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-  }
+  },
 });
+
+// Landscape: presentation on the left, vertical column of tiles on the right
+const LandscapeContainer = styled.View`
+  flex: 1;
+  width: 100%;
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 4px;
+
+  ${({ isPresentationOpen }) => !isPresentationOpen
+  && `
+    justify-content: center;
+  `}
+`;
+
+// Area left of the tiles column
+const LandscapePresentationArea = styled.View`
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+
+  ${({ isPresentationOpen }) => !isPresentationOpen
+  && `
+    display: none;
+  `}
+`;
+
+const LandscapePresentation = styled.View`
+  flex: 1;
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+  background-color: #d0c4cb;
+`;
+
+// Presentation minimized: full-width row, its tiles share the width equally
+const LandscapeGridRow = styled.View`
+  flex-direction: row;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  ${({ rowHeight }) => `height: ${parseInt(rowHeight, 10)}px;`}
+`;
+
+// Shares the row width, or a fixed width (tiles of an unfilled extra row)
+const LandscapeGridTile = styled.View`
+  background-color: #d0c4cb;
+  align-items: center;
+  justify-content: center;
+  ${({ tileWidth }) => (tileWidth
+    ? `width: ${parseInt(tileWidth, 10)}px;`
+    : 'flex: 1;')}
+`;
+
+const LandscapeTile = styled.View`
+  background-color: #d0c4cb;
+  align-items: center;
+  justify-content: center;
+  ${({ tileWidth, tileHeight }) => `
+    width: ${parseInt(tileWidth, 10)}px;
+    height: ${parseInt(tileHeight, 10)}px;
+  `}
+`;
 
 const ContainerViewItem = styled.View`
   display: flex;
@@ -210,6 +273,12 @@ export default {
   styles,
   Item,
   ContainerViewItem,
+  LandscapeContainer,
+  LandscapePresentationArea,
+  LandscapePresentation,
+  LandscapeTile,
+  LandscapeGridRow,
+  LandscapeGridTile,
   SessionAloneTitle,
   RenderSessionAlone,
   ContainerSessionAlone,

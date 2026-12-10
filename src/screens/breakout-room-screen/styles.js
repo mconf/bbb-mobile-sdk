@@ -6,19 +6,21 @@ import ContentLoader, { Rect } from 'react-content-loader/native';
 import { Text } from '../../components/typography';
 
 const ContainerView = styled.View`
-  ${({ orientation }) => orientation === 'LANDSCAPE'
-    && `
-    flex-direction: row;
-    justify-content: center;
-  `}
+  ${({ landscape }) => landscape && 'flex: 1;'}
 `;
 
-const ContainerCentralizedView = styled.View`
+// Scrolls when the empty state is taller than the screen (phones in
+// landscape); otherwise stays centered as before
+const ContainerCentralizedView = styled.ScrollView.attrs({
+  contentContainerStyle: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 16,
+  },
+})`
   width: 100%;
   height: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
 `;
 
 const CardView = styled.View`
@@ -29,6 +31,10 @@ const CardView = styled.View`
   align-items: center;
   display: flex;
   flex-direction: column;
+
+  ${({ landscape }) => landscape && `
+    margin: 16px 0;
+  `}
 `;
 
 const Card = styled.View`
@@ -73,6 +79,11 @@ const FlatList = styled.FlatList`
   display: flex;
   flex-grow: 0;
   height: 78%;
+
+  ${({ landscape }) => landscape && `
+    flex: 1;
+    height: 100%;
+  `}
 `;
 
 const TitleText = styled(Text)`
@@ -113,6 +124,10 @@ const NumberTimerLabel = styled(Text)`
 
 const DividerBottom = styled(Divider)`
   margin: 0 16px 24px 16px;
+
+  ${({ landscape }) => landscape && `
+    margin: 0 0 16px 0;
+  `}
 `;
 
 const DividerTinyBottom = styled(Divider)`

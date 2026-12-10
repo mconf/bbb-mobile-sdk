@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Provider } from 'react-redux';
 import { NavigationContainer, DefaultTheme, NavigationIndependentTree } from '@react-navigation/native';
-import { OrientationLocker, PORTRAIT } from 'react-native-orientation-locker';
+import { OrientationLocker, UNLOCK } from 'react-native-orientation-locker';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useFonts } from 'expo-font';
 import { PaperProvider } from 'react-native-paper';
@@ -86,7 +86,7 @@ const App = (props) => {
         <Provider store={instance.store}>
           <NavigationIndependentTree>
             <NavigationContainer theme={MyTheme}>
-              <OrientationLocker orientation={PORTRAIT} />
+              <OrientationLocker orientation={UNLOCK} />
               <NavigatorHandler
                 {...props}
                 joinURL={_joinURL}

@@ -5,6 +5,7 @@ import {
   TouchableWithoutFeedback,
 } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
+import Colors from '../../../constants/colors';
 import Styled from './styles'
 
 const TimerPicker = ({
@@ -17,7 +18,9 @@ const TimerPicker = ({
 
   const pickerItems = Array.from({ length: max - min + 1 }, (_, i) => ({
     key: i + 1,
-    label: `${i + min}`,
+    // Two digits, like a clock: every value fills the same width next to the
+    // chevron instead of a lone digit floating at the left
+    label: `${i + min}`.padStart(2, '0'),
     value: i + 1,
   }));
 
@@ -73,16 +76,18 @@ const TimerPicker = ({
       selectedValue={selectedValue}
       onValueChange={(itemValue) => onSelect(itemValue)}
       mode="dropdown"
+      // Android draws the value at the left edge and the chevron at the right,
+      // so the width sets the gap between them: just enough for two digits
       style={{
-        width: 100,
+        width: 96,
         height: 80,
         alignSelf: 'center',
         justifyContent: 'center',
         textAlign: 'center',
         fontSize: 24,
-        color: 'black'
+        color: Colors.lightGray400,
       }}
-      dropdownIconColor={'black'}
+      dropdownIconColor={Colors.lightGray400}
       dropdownIconRippleColor={'gray'}
     >
       {
@@ -91,8 +96,10 @@ const TimerPicker = ({
             key={key}
             label={label}
             value={value}
-            style={{ textAlign: 'center', fontSize: 24 }}
-            color='white'
+            // Dropdown rows: explicit dark text on white, so they stay readable
+            // whatever the device theme makes the popup background
+            color={Colors.lightGray400}
+            style={{ textAlign: 'center', fontSize: 24, backgroundColor: Colors.white }}
           />
         ))
       }

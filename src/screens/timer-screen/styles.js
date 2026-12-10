@@ -11,6 +11,11 @@ const Container = styled.View`
   padding: 20px 16px;
   background-color: ${Colors.blueBackgroundColor};
 
+  ${({ compact }) => compact && `
+    padding-top: 8px;
+    padding-bottom: 8px;
+  `}
+
   ${({ orientation }) =>
     orientation === 'LANDSCAPE' &&
     `
@@ -69,6 +74,12 @@ const Card = styled.View`
   margin-bottom: 12px;
   justify-content: center;
   gap: 24px;
+
+  ${({ compact }) => compact && `
+    max-width: 420px;
+    padding: 4px;
+    margin-bottom: 0px;
+  `}
 `;
 
 const Block = styled.View`
@@ -98,7 +109,7 @@ const DividerTimer = styled(Divider)`
   align-items: center;
   border-width: 1px;
   border-color: ${Colors.lightGray300};
-  margin-bottom: 24px;
+  margin-bottom: ${({ compact }) => (compact ? '8px' : '24px')};
 `;
 
 const ButtonWrapper = styled.View`
@@ -111,8 +122,14 @@ const ButtonContainer = styled.View`
   justify-content: space-between;
   align-items: center;
   width: 100%;
-  marging-horizontal: 16px;
   margin-bottom: 24px;
+
+  ${({ compact }) => compact && `
+    max-width: 320px;
+    align-self: center;
+    margin-top: 12px;
+    margin-bottom: 12px;
+  `}
 `;
 
 const BottomButtonContainer = styled.View`
@@ -122,6 +139,29 @@ const BottomButtonContainer = styled.View`
   margin-top: auto;
   margin-bottom: 16px;
   gap: 24px;
+`;
+
+// Phone landscape: card on the left, start/stop/reset on the right
+const LandscapeRow = styled.View`
+  flex: 1;
+  flex-direction: row;
+  gap: 24px;
+`;
+
+const LandscapeLeft = styled.ScrollView.attrs({
+  contentContainerStyle: {
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+})`
+  flex: 1;
+`;
+
+const LandscapeRight = styled.View`
+  width: 220px;
+  justify-content: center;
+  gap: 16px;
 `;
 
 export default {
@@ -139,4 +179,7 @@ export default {
   ButtonContainer,
   BottomButtonContainer,
   Block,
+  LandscapeRow,
+  LandscapeLeft,
+  LandscapeRight,
 };

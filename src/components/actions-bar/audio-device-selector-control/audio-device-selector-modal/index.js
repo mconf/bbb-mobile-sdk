@@ -7,12 +7,14 @@ import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { useFocusEffect } from '@react-navigation/native';
 import { setAudioDevices } from '../../../../store/redux/slices/wide-app/audio';
+import { useModalLandscapeStyle } from '../../../modal/scroll-card';
 import { hide } from '../../../../store/redux/slices/wide-app/modal';
 import logger from '../../../../services/logger';
 import Styled from './styles';
 import PrimaryButton from '../../../buttons/primary-button';
 
 const AudioDeviceSelectorModal = () => {
+  const modalStyle = useModalLandscapeStyle();
   const { AudioModule } = NativeModules;
   const { t } = useTranslation();
   const dispatch = useDispatch();
@@ -94,6 +96,7 @@ const AudioDeviceSelectorModal = () => {
   if (Platform.OS === 'ios') {
     return (
       <Modal
+        style={modalStyle}
         visible={modalCollection.isShow}
         onDismiss={() => {
           dispatch(hide());
@@ -129,6 +132,7 @@ const AudioDeviceSelectorModal = () => {
 
   return (
     <Modal
+      style={modalStyle}
       visible={modalCollection.isShow}
       onDismiss={() => dispatch(hide())}
     >

@@ -7,7 +7,7 @@ import { Provider } from 'react-native-paper';
 import PrimaryButton from '../../components/buttons/primary-button';
 import ScreenWrapper from '../../components/screen-wrapper';
 import Colors from '../../constants/colors';
-import { useOrientation } from '../../hooks/use-orientation';
+import useDeviceLayout from '../../hooks/use-device-layout';
 import UtilsService from '../../utils/functions';
 import logger from '../../services/logger';
 import Styled from './styles';
@@ -29,9 +29,20 @@ import {
 // 1 min = 60000
 // 1 hour = 3600000
 
+// Tablets: the timer box and buttons sit in a centered column instead of
+// stretching edge to edge
+const TABLET_CONTENT_MAX_WIDTH = 520;
+
 const TimerScreen = () => {
   const { t } = useTranslation();
-  const orientation = useOrientation();
+  // Read at render time, so a screen opened already rotated gets the right
+  // layout. Tablets always stack header, body and buttons in a column; phones
+  // in landscape put the card on the left and start/stop/reset on the right.
+  const { isTablet, isLandscape } = useDeviceLayout();
+  const isPhoneLandscape = isLandscape && !isTablet;
+  const columnStyle = isTablet
+    ? { width: '100%', maxWidth: TABLET_CONTENT_MAX_WIDTH, alignSelf: 'center' }
+    : null;
   const {
     data: timerData,
     loading: timerLoading,
@@ -178,7 +189,7 @@ const TimerScreen = () => {
 
   const renderHeader = () => {
     return (
-      <Styled.Block orientation={orientation}>
+      <Styled.Block>
         <Styled.TimerHeader>
           <Icon name="timer" size={24} color={Colors.white} />
           <Styled.TimerText>{t("mobileSdk.timer.title")}</Styled.TimerText>
@@ -208,7 +219,7 @@ const TimerScreen = () => {
         <Styled.TimerValue>
           {UtilsService.humanizeSecondsLive(Math.floor(timePassed / 1000))}
         </Styled.TimerValue>
-        <Styled.DividerTimer />
+        <Styled.DividerTimer compact={isPhoneLandscape} />
         {!running && (
           <Styled.TimerPickerContainer>
             <TimerPicker
@@ -246,7 +257,7 @@ const TimerScreen = () => {
 
   const renderCard = () => {
     return (
-      <Styled.Card>
+      <Styled.Card style={columnStyle} compact={isPhoneLandscape}>
         <SafeAreaView>
           {stopwatch ? renderStopwatch() : renderTimer()}
         </SafeAreaView>
@@ -256,7 +267,10 @@ const TimerScreen = () => {
 
   const renderButtonContainer = () => {
     return (
-      <Styled.ButtonContainer>
+      <Styled.ButtonContainer
+        style={isLandscape ? columnStyle : null}
+        compact={isPhoneLandscape}
+      >
         <Styled.ButtonWrapper>
           <PrimaryButton
             onPress={() => {
@@ -296,9 +310,10 @@ const TimerScreen = () => {
   };
 
   // TODO: make this move when the bottom drawer is selected
+  // Only the buttons: the caller decides where they sit (bottom or right side)
   const renderBottom = () => {
     return (
-      <Styled.BottomButtonContainer>
+      <>
         <PrimaryButton
           variant={running ? "danger" : "primary"}
           onPress={() => {
@@ -324,19 +339,31 @@ const TimerScreen = () => {
         >
           {t("mobileSdk.timer.reset")}
         </PrimaryButton>
-      </Styled.BottomButtonContainer>
+      </>
     );
   };
 
   return (
     <ScreenWrapper>
       <Provider>
-        <Styled.Container orientation={orientation}>
+        <Styled.Container compact={isPhoneLandscape}>
           {renderHeader()}
-          {renderBody()}
-          <Styled.BottomButtonContainer>
-            {renderBottom()}
-          </Styled.BottomButtonContainer>
+          {isPhoneLandscape ? (
+            <>
+              {renderButtonContainer()}
+              <Styled.LandscapeRow>
+                <Styled.LandscapeLeft>{renderCard()}</Styled.LandscapeLeft>
+                <Styled.LandscapeRight>{renderBottom()}</Styled.LandscapeRight>
+              </Styled.LandscapeRow>
+            </>
+          ) : (
+            <>
+              {renderBody()}
+              <Styled.BottomButtonContainer style={columnStyle}>
+                {renderBottom()}
+              </Styled.BottomButtonContainer>
+            </>
+          )}
         </Styled.Container>
       </Provider>
     </ScreenWrapper>

@@ -3,7 +3,7 @@ import Icon from '@expo/vector-icons/MaterialCommunityIcons';
 import { useNavigation } from '@react-navigation/native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { ActivityIndicator, Menu, Provider } from 'react-native-paper';
 import ScreenWrapper from '../../components/screen-wrapper';
 import Colors from '../../constants/colors';
@@ -15,8 +15,11 @@ import {
   SET_PRESENTER,
   SET_ROLE
 } from '../../graphql/mutations/userList';
-import { useOrientation } from '../../hooks/use-orientation';
+import useDeviceLayout from '../../hooks/use-device-layout';
 import Styled from './styles';
+
+// Landscape: the cards sit in a centered column instead of stretching edge to edge
+const LANDSCAPE_COLUMN_MAX_WIDTH = 720;
 
 const UserParticipantsScreen = () => {
   const [showMenu, setShowMenu] = useState(false);
@@ -28,8 +31,14 @@ const UserParticipantsScreen = () => {
   const meetingIsBreakout = meetingData?.meeting?.[0]?.isBreakout ?? false;
 
   const { t } = useTranslation();
-  const orientation = useOrientation();
+  // Read at render time (useOrientation only updates on a rotation, so a
+  // screen opened already in landscape would get the portrait layout)
+  const { isLandscape } = useDeviceLayout();
+  const orientation = isLandscape ? 'LANDSCAPE' : 'PORTRAIT';
   const navigation = useNavigation();
+  const columnStyle = isLandscape
+    ? { width: '100%', maxWidth: LANDSCAPE_COLUMN_MAX_WIDTH, alignSelf: 'center' }
+    : null;
 
   const { data: userListData } = useUserList();
   const { data: currentUserData } = useCurrentUser();
@@ -203,11 +212,15 @@ const UserParticipantsScreen = () => {
       <Provider>
         <Styled.ContainerView orientation={orientation}>
           <Styled.Block orientation={orientation}>
-            {currentUser?.isModerator && !meetingIsBreakout && renderGuestPolicy()}
+            {currentUser?.isModerator && !meetingIsBreakout && (
+              <View style={columnStyle}>{renderGuestPolicy()}</View>
+            )}
+            {/* Full width so the side margins still scroll the list; only its
+                content is narrowed. */}
             <Styled.FlatList
               data={userList}
               renderItem={renderItem}
-              contentContainerStyle={{ paddingBottom: 40 }}
+              contentContainerStyle={[{ paddingBottom: 40 }, columnStyle]}
             />
             {renderMenuView()}
           </Styled.Block>
